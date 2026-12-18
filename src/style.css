@@ -16,10 +16,10 @@
   --radius: 20px;
   --shadow: 0 4px 15px #20366806, 0 1px 3px #24335004;
   --pad: 36px;
-  font:
-    16px Inter,
-    'Pretendard Variable',
-    sans-serif;
+  /* Longhands: the build minifier moves a `font` shorthand to the end of the
+     rule, which would reset font-variant-numeric below. */
+  font-size: 16px;
+  font-family: Inter, 'Pretendard Variable', sans-serif;
   color: var(--ink);
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;

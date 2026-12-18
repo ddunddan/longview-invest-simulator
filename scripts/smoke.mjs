@@ -182,6 +182,14 @@ async function verifyRoute(context, origin, route) {
       timeout,
     })
 
+    // The production CSS minifier may reorder a `font` shorthand after
+    // longhands and silently reset tabular figures, so check the built output.
+    assert.match(
+      await figure.evaluate((node) => getComputedStyle(node).fontVariantNumeric),
+      /tabular-nums/,
+      'Figures must use tabular numerals.',
+    )
+
     const inspection = await page.evaluate(
       (label) => ({
         example: document.body.innerText.includes(label),
