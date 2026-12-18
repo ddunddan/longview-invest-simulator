@@ -160,6 +160,7 @@ export const themes: Theme[] = [
           ],
           top10: 67.69,
         },
+        spread: { pct: 0.03, asOf: d17 },
         exposure:
           '미국에 상장된 대형 반도체 기업 약 25곳에 집중합니다. TSMC·ASML 같은 해외 기업의 미국 상장 주식도 포함합니다.',
         cautions: [
@@ -193,6 +194,15 @@ export const themes: Theme[] = [
           '미국 상장 반도체 기업 30곳으로 구성되며 상위 10개 비중이 62%입니다.',
         cautions: [
           '업종 하나에 집중한 상품이라 경기와 재고 순환에 따라 변동이 큽니다.',
+          '2021년 6월 이전 성과는 다른 이름과 지수로 운용된 기간입니다.',
+        ],
+        history: [
+          {
+            date: '2021-06-21',
+            text: '이름이 iShares PHLX Semiconductor ETF에서 바뀌고, PHLX Semiconductor Sector Index 대신 ICE Semiconductor Index를 따르기 시작했습니다(운용사 공시상 예정일). 이 지수는 2023년 NYSE Semiconductor Index로 이름이 바뀌었습니다.',
+            source:
+              'https://www.sec.gov/Archives/edgar/data/1100663/000119312521126827/d82642d497.htm',
+          },
         ],
         source:
           'https://www.ishares.com/us/products/239705/ishares-semiconductor-etf',
@@ -225,14 +235,14 @@ export const themes: Theme[] = [
         },
         spread: { pct: 0.04, asOf: d17 },
         exposure:
-          '데이터센터·통신탑 리츠가 중심이고(부동산 67%, 2026.11.30 기준) 서버·장비 기업을 일부 담습니다. 해외 상장 기업도 포함합니다.',
+          '데이터센터·통신탑 리츠가 중심이고(부동산 67%) 서버·장비 등 정보기술 기업이 31%입니다(2026.11.30 기준). 해외 상장 기업도 포함합니다.',
         cautions: ['상위 4개 통신탑·데이터센터 리츠 비중이 55%입니다.'],
         history: [
           {
             date: '2024-04-01',
             text: '이름이 Global X Data Center REITs & Digital Infrastructure ETF에서 바뀌고 티커가 VPN에서 DTCR로 변경됐습니다. 이전 가격 자료는 VPN으로 기록됐을 수 있습니다.',
             source:
-              'https://www.sec.gov/Archives/edgar/data/1432353/000093041324002162/c109261_ncsrs.htm',
+              'https://www.sec.gov/Archives/edgar/data/1432353/000093041325000420/c111468_ncsr-ixbrl.htm',
           },
         ],
         source: 'https://www.globalxetfs.com/funds/dtcr/',
@@ -245,10 +255,21 @@ export const themes: Theme[] = [
         expense: 0.49,
         assets: { usdMillions: 235.45, asOf: d17 },
         index: 'Solactive GPR Data & Infrastructure Real Estate Index',
+        holdings: { count: 75, asOf: d17 },
+        top: {
+          asOf: '2026-12-18',
+          names: [
+            ['American Tower', 18.29],
+            ['Equinix', 16.78],
+            ['Digital Realty', 15.14],
+          ],
+          top10: 77.17,
+        },
+        spread: { pct: 0.18, asOf: d17 },
         exposure:
           '데이터·통신 인프라 부동산 기업을 담고, 운용사는 전력 생산과 연결 인프라까지 대상으로 설명합니다.',
         cautions: [
-          '운용사 페이지에서 보유 종목 수와 상위 종목, 호가 스프레드 값을 확인하지 못했습니다.',
+          '상위 3개 종목이 DTCR과 같아 두 상품을 함께 보유하면 노출이 크게 겹칩니다.',
           '운용 규모가 비교 상품보다 작습니다.',
         ],
         history: [
@@ -334,33 +355,6 @@ export const themes: Theme[] = [
         ],
         source:
           'https://www.ishares.com/us/products/297905/ishares-future-ai-tech-etf',
-      },
-      {
-        ticker: 'BOTZ',
-        name: 'Global X Robotics & Artificial Intelligence ETF',
-        issuer: globalx,
-        exchange: 'Nasdaq',
-        inception: '2016-09-12',
-        expense: 0.68,
-        assets: { usdMillions: 2770, asOf: d17 },
-        index: 'Indxx Global Robotics & Artificial Intelligence Thematic Index',
-        holdings: { count: 81, asOf: d17 },
-        top: {
-          asOf: d17,
-          names: [
-            ['Intuitive Surgical', 10.02],
-            ['Fanuc', 8.9],
-            ['Keyence', 8.64],
-          ],
-          top10: 56.75,
-        },
-        spread: { pct: 0.03, asOf: d17 },
-        exposure:
-          '산업용 로봇·자동화·수술 로봇 기업 비중이 크고 일본 기업 비중이 31%입니다(2026.11.30 기준).',
-        cautions: [
-          '산업재 비중이 47%로 AI 소프트웨어보다 로봇·자동화 장비에 가깝습니다(2026.11.30 기준).',
-        ],
-        source: 'https://www.globalxetfs.com/funds/botz/',
       },
     ],
   },
@@ -604,17 +598,25 @@ export const themes: Theme[] = [
   {
     id: 'aquaculture',
     name: '수산·양식',
-    summary: '어업·양식·수산물 가공 기업에 투자하는 상품을 찾았습니다.',
+    summary: '어업·양식·수산물 가공 기업에 투자하는 상품을 찾아봤습니다.',
     funds: [],
     none: {
       reason:
-        '미국 거래소에서 거래 중인 수산·양식 전용 ETF를 찾지 못했습니다. 미국 상장 수산 ETF였던 Global X Fishing Industry ETF(FISN)는 2012년 청산되어 상장폐지됐습니다. 해양 테마 ETF는 양식 비중이 일부이고 현재 거래 여부를 공식 자료로 확인하지 못해 제외했습니다.',
+        '미국 거래소에서 거래 중인 수산·양식 전용 ETF를 찾지 못했습니다. 미국 상장 수산 ETF였던 Global X Fishing Industry ETF(FISN)는 2012년 청산과 함께 거래가 중단됐습니다. 양식을 일부 담던 해양 테마 ETF도 AHOY는 2024년 12월 거래를 마치고 청산됐고, KSEA는 2025년 5월 27일 청산됐습니다.',
       nearby:
-        '농업 테마의 MOO와 VEGI가 노르웨이 양식 기업 Mowi를 일부 보유합니다(MOO 3.51%, VEGI 1.96%, 2026.12.17 기준). 양식 기업에 투자하려는 목적에 맞는 상품으로 보기는 어렵습니다.',
+        '농업 테마의 MOO는 추종 지수 대상 업종에 양식·어업을 포함합니다. MOO와 VEGI가 노르웨이 양식 기업 Mowi를 보유하지만 비중이 작아(MOO 3.51%, VEGI 1.96%, 2026.12.17 기준) 양식 기업에 투자하려는 목적에 맞는 상품으로 보기는 어렵습니다.',
       sources: [
         [
           'FISN 상장폐지 공시 (SEC)',
           'https://www.sec.gov/Archives/edgar/data/1143362/000114336214000068/globalx_delist.txt',
+        ],
+        [
+          'AHOY 거래 종료 공시 (SEC)',
+          'https://www.sec.gov/Archives/edgar/data/1742912/000199937124015484/ahoy-497_121324.htm',
+        ],
+        [
+          'KSEA 청산 보고서 (KraneShares)',
+          'https://kraneshares.com/resources/compliance/2025_05_28_ksea_annual.TSR.report.pdf',
         ],
         [
           'MOO 보유 종목 (VanEck)',
@@ -651,6 +653,7 @@ export const themes: Theme[] = [
           ],
           top10: 58.02,
         },
+        spread: { pct: 0.19, asOf: d17 },
         exposure:
           '농화학·비료·농기계·동물약품·곡물 유통 기업을 전 세계에서 담습니다.',
         cautions: [
@@ -787,7 +790,18 @@ export const themes: Theme[] = [
         },
         spread: { pct: 0.04, asOf: d17 },
         exposure: '철도와 차량 호출, 화물 운송 대기업 비중이 큽니다.',
-        cautions: ['상위 두 종목 비중이 30%를 넘습니다.'],
+        cautions: [
+          '상위 두 종목 비중이 30%를 넘습니다.',
+          '2021년 7월 이전 성과는 다른 이름과 지수로 운용된 기간입니다.',
+        ],
+        history: [
+          {
+            date: '2021-07-19',
+            text: '이름이 iShares Transportation Average ETF에서 바뀌고, Dow Jones Transportation Average Index 대신 현재 지수를 따르기 시작했습니다(운용사 공시상 예정일).',
+            source:
+              'https://www.sec.gov/Archives/edgar/data/1100663/000119312521156343/d405395d497.htm',
+          },
+        ],
         source:
           'https://www.ishares.com/us/products/239501/ishares-u-s-transportation-etf',
       },

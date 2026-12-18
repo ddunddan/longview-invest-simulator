@@ -64,7 +64,7 @@ test('테마 전환, 공식 자료 기준일, 없는 테마와 접근성', async
   await expect(
     smh.getByRole('link', { name: /운용사 페이지/ }),
   ).toHaveAttribute('href', /^https:\/\/www\.vaneck\.com\//)
-  await expect(smh).toContainText('확인 못함')
+  await expect(smh).toContainText('0.03%')
   await page.evaluate(() => (document.activeElement as HTMLElement).blur())
   await page.screenshot({ path: 'docs/themes-' + info.project.name + '.png' })
   await audit(page)
@@ -80,6 +80,7 @@ test('테마 전환, 공식 자료 기준일, 없는 테마와 접근성', async
     '적합한 미국 상장 ETF가 없습니다',
   )
   await expect(page.locator('.noFund')).toContainText('FISN')
+  await expect(page.locator('.noFund')).toContainText('KSEA')
   await expect(page.locator('.priceNotice')).toHaveCount(0)
   await expect(
     picker.getByRole('button', { name: /수산·양식/ }),
