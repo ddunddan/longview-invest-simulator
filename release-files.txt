@@ -21,6 +21,9 @@ docs/settlement-desktop.png
 docs/settlement-mobile.png
 docs/showcase.md
 docs/tax-policy.md
+docs/themes-desktop.png
+docs/themes-mobile.png
+docs/themes.md
 index.html
 package-lock.json
 package.json
@@ -50,6 +53,7 @@ src/RiskPlot.tsx
 src/RiskView.tsx
 src/Sheet.tsx
 src/Statement.tsx
+src/Themes.tsx
 src/bird.css
 src/comparison.css
 src/comparison.ts
@@ -62,6 +66,8 @@ src/market.ts
 src/marketSource.ts
 src/risk.css
 src/style.css
+src/themeCatalog.ts
+src/themes.css
 tests/beta.spec.ts
 tests/comparison.test.mjs
 tests/daily.spec.ts
@@ -69,6 +75,8 @@ tests/drawdown.test.mjs
 tests/engine.test.mjs
 tests/market.test.mjs
 tests/risk.spec.ts
+tests/themes.spec.ts
+tests/themes.test.mjs
 tests/ui.spec.ts
 tests/verify.py
 tests/verify_comparison.py

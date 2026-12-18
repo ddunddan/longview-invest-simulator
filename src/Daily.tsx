@@ -17,6 +17,7 @@ import { fmt, pct, signed } from './demo'
 import { coverage, monthNumber, type Strategy, type backtest } from './market'
 import { Drawdown } from './RiskView'
 import { loadMarket, range } from './marketSource'
+import { findFund } from './themeCatalog'
 type Source = Awaited<ReturnType<typeof loadMarket>>
 type Result = ReturnType<typeof backtest>
 const won = (v: number) => fmt(v) + '원'
@@ -394,10 +395,14 @@ export function Daily({
   showRisk,
   overlay,
   open,
+  focus = null,
+  clearFocus = () => {},
 }: {
   showRisk: boolean
   overlay: Overlay | null
   open: (v: Overlay | null) => void
+  focus?: string | null
+  clearFocus?: () => void
 }) {
   const [source, setSource] = useState<Source>()
   const [plan, setPlan] = useState<Strategy>()
@@ -446,7 +451,15 @@ export function Daily({
       const next = await loadMarket(f)
       if (id !== generation.current) return
       setSource(next)
-      setPlan(next.initialPlan)
+      setPlan(
+        focus && next.market.instruments[focus]
+          ? {
+              ...next.initialPlan,
+              weights: { [focus]: 100 },
+              ...range(next.market, [focus]),
+            }
+          : next.initialPlan,
+      )
     } catch (e) {
       if (id === generation.current)
         fail(
@@ -493,47 +506,84 @@ export function Daily({
       </button>
     </>
   )
+  const fund = focus ? findFund(focus) : undefined
+  const prices = focus && source?.market.instruments[focus]?.prices
+  const firstDate = prices ? Object.keys(prices).sort()[0] : ''
+  const notice = focus && source && (
+    <aside className="focusNotice" aria-live="polite">
+      <p>
+        {prices ? (
+          <>
+            테마 탐색에서 고른 <b>{focus}</b> 자료를 분석합니다.
+            {fund && firstDate < fund.inception && (
+              <>
+                {' '}
+                자료가 운용사 설정일({fund.inception})보다 이른 {firstDate}부터
+                있습니다. 다른 상품이나 지수의 이력이 섞였을 수 있으니 출처를
+                확인하세요.
+              </>
+            )}
+          </>
+        ) : (
+          <>
+            테마 탐색에서 고른 <b>{focus}</b> 자료가{' '}
+            {source.example ? '가상 예시 자료' : '지금 열린 파일'}에 없습니다.
+            사용할 권한이 있는 {focus} 일별 JSON을 ‘자료 열기’로 선택하세요.
+          </>
+        )}
+      </p>
+      <button className="link" onClick={clearFocus}>
+        선택 해제
+      </button>
+    </aside>
+  )
   if (showRisk && source && plan)
     return (
-      <Drawdown
-        key={Object.keys(plan.weights).join(',')}
-        source={source}
-        initialId={Object.keys(plan.weights)[0]}
-        input={input}
-        guide={guide}
-        notesOpen={overlay === '자료와 계산 기준'}
-        dismiss={close}
-        reset={() => void load()}
-      />
+      <>
+        {notice}
+        <Drawdown
+          key={Object.keys(plan.weights).join(',')}
+          source={source}
+          initialId={Object.keys(plan.weights)[0]}
+          input={input}
+          guide={guide}
+          notesOpen={overlay === '자료와 계산 기준'}
+          dismiss={close}
+          reset={() => void load()}
+        />
+      </>
     )
   if (!plan || !source || !result)
     return (
-      <main id="main" className="daily">
-        <section className="events surface">
-          <h2>{showRisk ? '하락 분석' : '일별 분석'}</h2>
-          {error ? (
-            <>
-              <p role="alert">{error}</p>
-              <div className="reportActions">
-                {input}
-                {source && plan && <button onClick={edit}>조건 수정</button>}
-                <button onClick={() => void load()}>기본 자료로 복귀</button>
-              </div>
-            </>
-          ) : (
-            <p role="status">
-              {showRisk
-                ? '종가와 분할 이력을 확인하고 있습니다.'
-                : '거래일과 배당, 환율을 확인하고 있습니다.'}
-            </p>
+      <>
+        {notice}
+        <main id="main" className="daily">
+          <section className="events surface">
+            <h2>{showRisk ? '하락 분석' : '일별 분석'}</h2>
+            {error ? (
+              <>
+                <p role="alert">{error}</p>
+                <div className="reportActions">
+                  {input}
+                  {source && plan && <button onClick={edit}>조건 수정</button>}
+                  <button onClick={() => void load()}>기본 자료로 복귀</button>
+                </div>
+              </>
+            ) : (
+              <p role="status">
+                {showRisk
+                  ? '종가와 분할 이력을 확인하고 있습니다.'
+                  : '거래일과 배당, 환율을 확인하고 있습니다.'}
+              </p>
+            )}
+          </section>
+          {source && plan && overlay === '일별 투자 조건' && (
+            <Sheet title={overlay} dismiss={close}>
+              <Conditions source={source} plan={plan} apply={(v) => run(v)} />
+            </Sheet>
           )}
-        </section>
-        {source && plan && overlay === '일별 투자 조건' && (
-          <Sheet title={overlay} dismiss={close}>
-            <Conditions source={source} plan={plan} apply={(v) => run(v)} />
-          </Sheet>
-        )}
-      </main>
+        </main>
+      </>
     )
   const { rows, window: bounds, first, last, carried, investorAnnual } = result
   const end = rows.at(-1)!
@@ -543,6 +593,7 @@ export function Daily({
   const missingDates = result.assumed > 0
   return (
     <>
+      {notice}
       <button className="tab" onClick={edit}>
         <SlidersHorizontal size={19} />
         투자 조건

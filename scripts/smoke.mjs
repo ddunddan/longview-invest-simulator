@@ -23,6 +23,12 @@ const routes = [
     figure: '.riskView .figure',
     label: '가상 주가',
   },
+  {
+    name: 'themes',
+    hash: '#themes/semiconductor',
+    figure: '.facts b',
+    label: '운용사 공식 자료',
+  },
 ]
 const forbiddenPaths = [
   '/.env',
@@ -216,7 +222,8 @@ async function verifyRoute(context, origin, route) {
     )
     assert.equal(inspection.alert, false, 'The page shows an error alert.')
 
-    if (route.name !== 'home') {
+    // The theme catalog is static issuer data and does not need exchange rates.
+    if (!['home', 'themes'].includes(route.name)) {
       const fx = responses.find(
         (res) => new URL(res.url()).pathname === '/h10-krw.json',
       )

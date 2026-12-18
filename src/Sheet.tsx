@@ -11,6 +11,7 @@ export type Overlay =
   | '계산 기준'
   | '월별 내역'
   | '거래 원장'
+  | '테마 선정 기준'
 export function Sheet({
   title,
   children,

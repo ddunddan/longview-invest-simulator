@@ -13,6 +13,7 @@ import {
   SlidersHorizontal,
   Wallet,
   Database,
+  ListChecks,
 } from 'lucide-react'
 import {
   initial,
@@ -29,6 +30,7 @@ import { Notes, Report, Ledger } from './Statement'
 import { Chart } from './Chart'
 import { Sheet, type Overlay } from './Sheet'
 import { Daily } from './Daily'
+import { Themes, ThemeCriteria } from './Themes'
 import { BetaNotice } from './BetaNotice'
 import { Wordmark } from './BirdBrand'
 import './style.css'
@@ -106,6 +108,9 @@ function App() {
   const [route, setRoute] = useState(location.hash)
   const drawdown = route === '#risk'
   const daily = route === '#daily' || drawdown
+  const explore = route.startsWith('#themes')
+  // A ticker chosen in the theme catalog, preselected when daily data has it.
+  const [focus, setFocus] = useState<string | null>(null)
   const go = (hash: string) => {
     location.hash = hash
     setRoute(hash)
@@ -153,7 +158,7 @@ function App() {
     window.scrollTo(0, 0)
   }
   const page = (v: boolean) => {
-    if (daily) {
+    if (daily || explore) {
       go('')
     }
     toggle(v)
@@ -191,7 +196,10 @@ function App() {
             </button>
           </div>
           <nav aria-label="분석 메뉴">
-            <button aria-pressed={!daily} onClick={() => page(false)}>
+            <button
+              aria-pressed={!daily && !explore}
+              onClick={() => page(false)}
+            >
               투자 시뮬레이터
             </button>
             <button
@@ -203,12 +211,20 @@ function App() {
             <button aria-pressed={drawdown} onClick={() => go('#risk')}>
               하락 분석
             </button>
+            <button aria-pressed={explore} onClick={() => go('#themes')}>
+              테마 탐색
+            </button>
             <button onClick={() => open('저장한 조건')}>
               저장한 조건{plans.length > 0 && <small>{plans.length}</small>}
             </button>
           </nav>
           <div className="tools">
-            {daily ? (
+            {explore ? (
+              <button className="demo" onClick={() => open('테마 선정 기준')}>
+                <ListChecks size={15} />
+                선정 기준
+              </button>
+            ) : daily ? (
               <button className="demo" onClick={() => open('자료와 계산 기준')}>
                 <Database size={15} />
                 자료 안내
@@ -239,7 +255,8 @@ function App() {
         <aside className="addressNotice">
           <a
             href={
-              'https://longviewbird.soonlio.workers.dev/' + (daily ? route : '')
+              'https://longviewbird.soonlio.workers.dev/' +
+              (daily || explore ? route : '')
             }
           >
             새 주소에서 열기
@@ -249,7 +266,21 @@ function App() {
         </aside>
       )}
       {daily ? (
-        <Daily overlay={overlay} open={open} showRisk={drawdown} />
+        <Daily
+          overlay={overlay}
+          open={open}
+          showRisk={drawdown}
+          focus={focus}
+          clearFocus={() => setFocus(null)}
+        />
+      ) : explore ? (
+        <Themes
+          criteria={() => open('테마 선정 기준')}
+          analyze={(ticker) => {
+            setFocus(ticker)
+            go('#risk')
+          }}
+        />
       ) : (
         <>
           <button className="tab" onClick={edit}>
@@ -462,6 +493,8 @@ function App() {
           <Sheet title={overlay} dismiss={() => open(null)}>
             {overlay === '공개 베타 안내' ? (
               <BetaNotice />
+            ) : overlay === '테마 선정 기준' ? (
+              <ThemeCriteria />
             ) : overlay === '투자 조건' ? (
               <Editor plan={plan} apply={apply} />
             ) : overlay === '저장한 조건' ? (
