@@ -1,7 +1,14 @@
 import { Mascot } from './BirdBrand'
 import { useState } from 'react'
 import { Plus, RotateCcw, Search, X, Check, ArrowRight } from 'lucide-react'
-import { assets, initial, problem, type Plan, type Ticker } from './demo'
+import {
+  assets,
+  capWeight,
+  initial,
+  problem,
+  type Plan,
+  type Ticker,
+} from './demo'
 export function SymbolIcon({ id }: { id: Ticker }) {
   return (
     <i
@@ -22,7 +29,12 @@ export function Editor({
 }) {
   const [draft, setDraft] = useState(plan)
   const [query, search] = useState('')
-  const patch = (p: Partial<Plan>) => setDraft({ ...draft, ...p })
+  const [capped, note] = useState('')
+  // Any other edit makes an earlier capping note stale.
+  const patch = (p: Partial<Plan>) => {
+    note('')
+    setDraft({ ...draft, ...p })
+  }
   const items = draft.holdings
   const total = items.reduce((a, b) => a + b.weight, 0)
   const message = problem(draft)
@@ -96,14 +108,29 @@ export function Editor({
                 aria-label={h.id + ' 비중'}
                 required
                 inputMode="numeric"
+                min={0}
+                max={capWeight(
+                  100,
+                  items.filter((_, j) => j !== i).map((v) => v.weight),
+                )}
+                step={1}
                 value={Number.isFinite(h.weight) ? h.weight : ''}
-                onChange={(e) =>
+                onChange={(e) => {
+                  const typed = e.target.valueAsNumber
+                  const weight = capWeight(
+                    typed,
+                    items.filter((_, j) => j !== i).map((v) => v.weight),
+                  )
                   patch({
                     holdings: items.map((v, j) =>
-                      i === j ? { ...v, weight: e.target.valueAsNumber } : v,
+                      i === j ? { ...v, weight } : v,
                     ),
                   })
-                }
+                  if (weight < typed)
+                    note(
+                      `합계가 100%를 넘지 않도록 ${h.id} 비중을 ${weight}%로 맞췄습니다.`,
+                    )
+                }}
               />
               %
             </span>
@@ -187,6 +214,9 @@ export function Editor({
           </button>
           <b>합계 {Number.isFinite(total) ? total : '—'}%</b>
         </div>
+        <p className="hint capNote" aria-live="polite">
+          {capped}
+        </p>
         <div className="pair">
           {field('initial', '초기 투자금', '만원')}
           {field('monthly', '월 적립금', '만원')}

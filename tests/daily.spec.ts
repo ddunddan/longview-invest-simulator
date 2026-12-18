@@ -33,6 +33,10 @@ test('가상 일별 분석, 월말 투자 조건, 실제 관측일 탐색 및 �
   await page.getByRole('button', { name: 'LVC', exact: true }).click()
   await page.getByLabel('LVC 비중').fill('1')
   await expect(page.getByRole('button', { name: '분석 적용' })).toBeDisabled()
+  await page.getByLabel('LVC 비중').fill('500')
+  await expect(page.getByLabel('LVC 비중')).toHaveValue('33')
+  await expect(page.locator('.capNote')).toContainText('LVC 비중을 33%로')
+  await expect(page.getByRole('button', { name: '분석 적용' })).toBeEnabled()
   await page.getByLabel('LVC 비중').fill('33')
   await page
     .getByRole('dialog')

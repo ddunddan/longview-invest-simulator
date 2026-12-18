@@ -1494,3 +1494,6 @@ th {
   font-weight: 700;
   margin-right: 6px;
 }
+.capNote:empty {
+  margin: 0;
+}

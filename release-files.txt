@@ -82,5 +82,6 @@ tests/verify.py
 tests/verify_comparison.py
 tests/verify_drawdown.py
 tests/verify_market.py
+tests/weights.test.mjs
 tsconfig.json
 wrangler.jsonc

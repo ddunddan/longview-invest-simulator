@@ -13,7 +13,7 @@ import {
 } from 'lucide-react'
 import { Chart } from './Chart'
 import { Sheet, type Overlay } from './Sheet'
-import { fmt, pct, signed } from './demo'
+import { capWeight, fmt, pct, signed } from './demo'
 import { coverage, monthNumber, type Strategy, type backtest } from './market'
 import { Drawdown } from './RiskView'
 import { loadMarket, range } from './marketSource'
@@ -31,7 +31,13 @@ function Conditions({
   plan: Strategy
   apply: (p: Strategy) => void
 }) {
-  const [draft, set] = useState(plan)
+  const [draft, setDraft] = useState(plan)
+  const [capped, note] = useState('')
+  // Any other edit makes an earlier capping note stale.
+  const set = (next: Strategy) => {
+    note('')
+    setDraft(next)
+  }
   const ids = Object.keys(draft.weights)
   const { market } = source
   const period = coverage(market, ids)
@@ -106,21 +112,33 @@ function Conditions({
                 step="1"
                 required
                 min="1"
-                max="100"
+                max={capWeight(
+                  100,
+                  ids.filter((v) => v !== id).map((v) => draft.weights[v]),
+                )}
                 value={
                   Number.isFinite(draft.weights[id]) ? draft.weights[id] : ''
                 }
-                onChange={(e) =>
-                  set({
-                    ...draft,
-                    weights: { ...draft.weights, [id]: e.target.valueAsNumber },
-                  })
-                }
+                onChange={(e) => {
+                  const typed = e.target.valueAsNumber
+                  const weight = capWeight(
+                    typed,
+                    ids.filter((v) => v !== id).map((v) => draft.weights[v]),
+                  )
+                  set({ ...draft, weights: { ...draft.weights, [id]: weight } })
+                  if (weight < typed)
+                    note(
+                      `합계가 100%를 넘지 않도록 ${id} 비중을 ${weight}%로 맞췄습니다.`,
+                    )
+                }}
               />
               %
             </span>
           </label>
         ))}
+        <p className="hint capNote" aria-live="polite">
+          {capped}
+        </p>
         <div className="pair">
           {(['initial', 'monthly'] as const).map((key, i) => (
             <label key={key}>

@@ -46,6 +46,16 @@ export const fmt = (n: number) => Math.round(n).toLocaleString('ko-KR')
 export const signed = (v: number) => (v > 0 ? '+' : v < 0 ? '−' : '')
 export const pct = (n: number) =>
   signed(n) + (Math.abs(n) * 100).toFixed(2) + '%'
+/**
+ * Limit one allocation so that the total never exceeds 100%. `others` holds
+ * the other weights; blank (NaN) fields count as 0. A blank value stays blank
+ * so the field can be cleared while typing.
+ */
+export function capWeight(value: number, others: number[]) {
+  if (!Number.isFinite(value)) return value
+  const used = others.reduce((n, w) => n + (Number.isFinite(w) ? w : 0), 0)
+  return Math.min(Math.max(value, 0), Math.max(0, 100 - used))
+}
 export function name(p: Plan) {
   return p.holdings.map((h) => h.id + ' ' + h.weight + '%').join(' · ')
 }
