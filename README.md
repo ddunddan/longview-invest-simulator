@@ -87,4 +87,8 @@ npm run check
 
 [베타 운영 안내](docs/beta.md)에 저장 위치, 오류 제보, 빌드 및 배포 검증 절차가 있습니다. GitHub 공개용 코드는 기존 앱과 독립적으로 실행할 수 있습니다. 기본 브라우저 예시는 로그인 없이 사용할 수 있습니다. 개인 JSON이나 거래 원장을 이슈에 첨부하지 마세요.
 
-프로젝트 자체 소스에는 별도의 오픈소스 라이선스를 부여하지 않았습니다. 외부 라이브러리와 글꼴은 [각 라이선스](public/licenses)를 따릅니다. 참고 자료는 [GitHub의 저장소 라이선스 안내](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/licensing-a-repository)에서 확인할 수 있습니다.
+## 저작권
+
+Copyright © 2026 ddunddan. All rights reserved.
+
+이 저장소의 소스 코드, 문서와 화면 이미지는 열람과 학습 목적으로 공개합니다. 저작권자의 서면 허락 없이 복제, 수정, 재배포하거나 상업적으로 이용할 수 없습니다. 오픈소스 라이선스를 부여하지 않았습니다. 외부 라이브러리와 글꼴은 [각 라이선스](public/licenses)를 따릅니다. 연준 H.10 환율 자료는 [이사회의 공개 정책](https://www.federalreserve.gov/disclaimer.htm)을 따릅니다. 참고 자료는 [GitHub의 저장소 라이선스 안내](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/licensing-a-repository)에서 확인할 수 있습니다.
