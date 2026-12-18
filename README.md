@@ -1,5 +1,7 @@
 # Longview · 공개 베타 0.5
 
+**[longview-invest-simulator.soonlio.workers.dev](https://longview-invest-simulator.soonlio.workers.dev/)** · 로그인 없이 바로 체험할 수 있습니다.
+
 한국 거주 개인이 미국 ETF와 주식에 매월 투자하는 경우를 가정해 납입 원금, 계좌 평가액, 종료일 전량 매도 후 예상 수령액을 비교합니다. 가입이나 계좌 연결 없이 브라우저에서 실행됩니다.
 
 종목별 하락과 회복을 분석하고 최대 5개 종목의 공통 기간과 각자 확보한 기간을 비교할 수 있습니다. 기본 월별 시연은 가상 가격·배당·환율을 사용합니다. 공개용 일별 시연은 가상 종목과 미국 연방준비제도 이사회의 H.10 원/달러 환율을 사용합니다. 실제 종목의 과거 수익률이나 미래 전망으로 해석할 수 없습니다. [세금 계산 정책 KR-US-2026.1](docs/tax-policy.md)에 추정 조건과 공식 출처를 정리했습니다.
@@ -12,13 +14,13 @@
 
 ## 일별 분석
 
-[브라우저에서 열기](http://127.0.0.1:4180/#daily) · [데스크톱](docs/daily-desktop.png) · [모바일](docs/daily-mobile.png) · [자료 형식과 개인 미리보기](docs/daily.md) · [시장 데이터 공개 조건](docs/market-rights.md)
+[브라우저에서 열기](https://longview-invest-simulator.soonlio.workers.dev/#daily) · [데스크톱](docs/daily-desktop.png) · [모바일](docs/daily-mobile.png) · [자료 형식과 개인 미리보기](docs/daily.md) · [시장 데이터 공개 조건](docs/market-rights.md)
 
 ‘자료 열기’에서 사용 권한이 있는 미국 주식·ETF의 일별 JSON을 선택하면 브라우저 안에서 원종가, 분할, 배당과 환율을 적용합니다. 기본 기간은 확보한 공통 기간 중 최대 30년입니다. [일별 계산](src/market.ts)은 Web Worker에서 실행합니다. 일별 분석에서는 실제 개인 과세정보와 상품별 분류를 검증할 수 없어 매도세 추정을 제외합니다.
 
 ## 종목별 하락 분석
 
-[브라우저에서 열기](http://127.0.0.1:4180/#risk) · [데스크톱](docs/risk-desktop.png) · [모바일](docs/risk-mobile.png) · [수익률 표](docs/risk-summary-desktop.png) · [계산 방법과 검증](docs/drawdown.md)
+[브라우저에서 열기](https://longview-invest-simulator.soonlio.workers.dev/#risk) · [데스크톱](docs/risk-desktop.png) · [모바일](docs/risk-mobile.png) · [수익률 표](docs/risk-summary-desktop.png) · [계산 방법과 검증](docs/drawdown.md)
 
 종목과 기준일을 선택하면 당시까지 관측한 종가로 고점 대비 낙폭을 계산합니다. 차트의 점은 하락 기준을 처음 통과한 날입니다. ‘같은 낙폭’이나 고정 기준을 선택해 도달 후 추가 하락, 6개월·1년·3년 수익률과 유효 표본 수, 종전 고점까지의 회복기간을 비교할 수 있습니다. 회복 중인 사례도 남겨 둡니다.
 
