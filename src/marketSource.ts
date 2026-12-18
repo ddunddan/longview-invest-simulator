@@ -17,7 +17,7 @@ export async function loadMarket(file?: File) {
   else if (local) {
     const response = await fetch('/private-market', {
       cache: 'no-store',
-      headers: { 'X-Longview-Local': '1' },
+      headers: { 'X-Longviewbird-Local': '1' },
     })
     if (!response.ok)
       throw Error('로컬 자료를 읽지 못했습니다. 파일을 직접 선택해 주세요.')
@@ -39,7 +39,7 @@ export async function loadMarket(file?: File) {
     !m.instruments ||
     Array.isArray(m.instruments)
   )
-    throw Error('Longview 일별 자료 v1 파일을 선택해 주세요.')
+    throw Error('Longviewbird 일별 자료 v1 파일을 선택해 주세요.')
   const fed = example || m.fx === undefined
   let fxLast = ''
   if (fed) {

@@ -114,8 +114,8 @@ def main():
         return
     require(not OUT.is_symlink(), "Refusing symlinked artifacts directory")
     OUT.mkdir(exist_ok=True)
-    hashes = archive("longview-source.zip", source)
-    hashes += archive("longview-static.zip", dist)
+    hashes = archive("longviewbird-source.zip", source)
+    hashes += archive("longviewbird-static.zip", dist)
     # Public portfolio materials can be reviewed without distributing the app source.
     report = {"README.md": source["docs/showcase.md"]}
     for name in ("home-desktop.png", "home-mobile.png", "comparison-desktop.png",
@@ -126,7 +126,7 @@ def main():
         if name.endswith(".md"):
             for link in re.findall(r"\]\(([^)]+)\)", content.decode()):
                 require(link.startswith("https://") or link in report, "Invalid showcase link")
-    hashes += archive("longview-showcase.zip", report)
+    hashes += archive("longviewbird-showcase.zip", report)
     checksum = OUT / "SHA256SUMS"
     require(not checksum.is_symlink(), "Invalid checksum destination")
     checksum.write_text(hashes, encoding="utf8")

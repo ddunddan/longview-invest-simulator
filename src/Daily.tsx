@@ -314,7 +314,7 @@ function sampleFile(m: Source['market']) {
   )
   const link = document.createElement('a')
   link.href = url
-  link.download = 'longview-example.json'
+  link.download = 'longviewbird-example.json'
   link.click()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }

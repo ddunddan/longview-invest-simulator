@@ -41,6 +41,7 @@ scripts/release.py
 scripts/smoke.mjs
 scripts/update_fx.py
 src/BetaNotice.tsx
+src/BirdBrand.tsx
 src/Chart.tsx
 src/CompareView.tsx
 src/Daily.tsx
@@ -49,6 +50,7 @@ src/RiskPlot.tsx
 src/RiskView.tsx
 src/Sheet.tsx
 src/Statement.tsx
+src/bird.css
 src/comparison.css
 src/comparison.ts
 src/daily.worker.ts

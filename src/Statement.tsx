@@ -285,7 +285,7 @@ export function Ledger({ result, plan }: { result: Result; plan: Plan }) {
   const entries = ledger.filter((e) => e.date === row.date)
   function download() {
     const payload = {
-      source: 'Longview synthetic data · v0.2',
+      source: 'Longviewbird synthetic data · v0.2',
       policy,
       plan,
       ...result,
@@ -297,7 +297,7 @@ export function Ledger({ result, plan }: { result: Result; plan: Plan }) {
     )
     const link = document.createElement('a')
     link.href = url
-    link.download = 'longview-simulation.json'
+    link.download = 'longviewbird-simulation.json'
     link.click()
     setTimeout(() => URL.revokeObjectURL(url), 1000)
   }

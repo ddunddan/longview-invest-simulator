@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import { test, expect } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 
@@ -65,15 +66,19 @@ test('개인 파일은 서버 전송 없이 검증하고 오류 시 이전 결�
   await page.getByRole('button', { name: '일별 JSON 예시 받기' }).click()
   const download = await downloading
   await page.keyboard.press('Escape')
-  await page.locator('input[type=file]').setInputFiles(await download.path())
+  expect(download.suggestedFilename()).toBe('longviewbird-example.json')
+  // v1 files exported before the rename must still work without conversion.
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'longview-example.json',
+    mimeType: 'application/json',
+    buffer: await readFile(await download.path()),
+  })
   await expect(page.locator('.daily .names')).toHaveText(/LVA\s*100%/)
-  await page
-    .locator('input[type=file]')
-    .setInputFiles({
-      name: 'bad.json',
-      mimeType: 'application/json',
-      buffer: Buffer.from('{"version":1}'),
-    })
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'bad.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from('{"version":1}'),
+  })
   await expect(page.getByRole('alert')).toBeVisible()
   await expect(page.locator('.figure')).toHaveCount(0)
   await page.getByText('기본 자료로 복귀').click()

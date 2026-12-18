@@ -88,7 +88,7 @@ export function parseMarket(raw: unknown): Market {
       m.source.trim() &&
       m.source.length <= 140 &&
       m.instruments,
-    'Longview 일별 자료 v1 형식이 필요합니다.',
+    'Longviewbird 일별 자료 v1 형식이 필요합니다.',
   )
   validDate(m.asOf)
   ensure(

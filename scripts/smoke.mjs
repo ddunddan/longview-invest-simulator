@@ -120,9 +120,9 @@ async function verifyRoute(context, origin, route) {
     page.on('requestfailed', () => failedRequests++)
     page.on('response', (response) => responses.push(response))
     await page.addInitScript(() => {
-      window.longviewSmokeViolations = 0
+      window.longviewbirdSmokeViolations = 0
       window.addEventListener('securitypolicyviolation', () => {
-        window.longviewSmokeViolations++
+        window.longviewbirdSmokeViolations++
       })
     })
     await page.route('**/*', async (interception) => {
@@ -182,10 +182,17 @@ async function verifyRoute(context, origin, route) {
       timeout,
     })
 
+    assert.equal(
+      await page.locator('.brand').getAttribute('aria-label'),
+      'Longviewbird',
+    )
+    assert.ok((await page.title()).includes('Longviewbird'))
     // The production CSS minifier may reorder a `font` shorthand after
     // longhands and silently reset tabular figures, so check the built output.
     assert.match(
-      await figure.evaluate((node) => getComputedStyle(node).fontVariantNumeric),
+      await figure.evaluate(
+        (node) => getComputedStyle(node).fontVariantNumeric,
+      ),
       /tabular-nums/,
       'Figures must use tabular numerals.',
     )
@@ -194,7 +201,7 @@ async function verifyRoute(context, origin, route) {
       (label) => ({
         example: document.body.innerText.includes(label),
         overflow: document.documentElement.scrollWidth > window.innerWidth,
-        violations: window.longviewSmokeViolations,
+        violations: window.longviewbirdSmokeViolations,
         alert: [...document.querySelectorAll('[role="alert"]')].some(
           (node) => node.getClientRects().length,
         ),

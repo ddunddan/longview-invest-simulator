@@ -42,7 +42,7 @@ createServer(async (req, res) => {
     return reject()
   if (req.url === '/private-market') {
     if (
-      req.headers['x-longview-local'] !== '1' ||
+      req.headers['x-longviewbird-local'] !== '1' ||
       req.headers['sec-fetch-site'] !== 'same-origin'
     )
       return reject()

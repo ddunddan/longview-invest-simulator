@@ -1,4 +1,4 @@
-# Longview 0.5 공개 베타 운영 안내
+# Longviewbird 0.5 공개 베타 운영 안내
 
 기본 예시를 여는 데 로그인이나 API 키가 필요하지 않습니다. 정적 사이트에서 React 화면과 계산 코드를 내려받아 브라우저에서 실행합니다. 서버 DB, 외부 시세 호출, 광고와 사용자 행동 추적 코드를 사용하지 않습니다.
 
@@ -19,7 +19,7 @@
 
 - 실제 원/달러 환율은 미국 연방준비제도 이사회의 [H.10](https://www.federalreserve.gov/releases/h10/hist/dat00_ko.htm)을 사용하며 [출처와 공개 조건](https://www.federalreserve.gov/disclaimer.htm)을 따릅니다. 주가는 가상 경로입니다. [데이터 제공 조건](market-rights.md)에서 확인한 외부 주식 원자료는 기본 예시에 넣지 않습니다.
 - 개인 일별 파일은 브라우저 메모리에서 처리합니다. 파일 선택과 금액 입력 시 요청에 자료를 실어 보내지 않습니다. 환율 없이 불러올 때는 동일 사이트의 H.10 파일을 읽습니다. 개인 미리보기용 서버와 시세 보관본은 배포 대상에서 제외합니다.
-- 사용자가 직접 저장한 월별 투자 조건은 해당 브라우저의 로컬 저장소에 유지됩니다. 공용 기기에서는 ‘저장한 조건’에서 지우고 내려받은 거래 원장도 확인하세요. 파일이나 실제 투자금, 계좌번호, 인증 정보를 공개 이슈에 올리지 마세요.
+- 사용자가 직접 저장한 월별 투자 조건은 사용 중인 브라우저와 사이트 주소별로 저장됩니다. 이전 주소에서도 저장한 조건을 열 수 있으며 새 주소와 자동 동기화되지 않습니다. 공용 기기에서는 ‘저장한 조건’에서 지우고 내려받은 거래 원장도 확인하세요. 파일이나 실제 투자금, 계좌번호, 인증 정보를 공개 이슈에 올리지 마세요.
 - 사이트 접속에는 호스팅 사업자가 처리하는 일반 웹 요청이 따릅니다. [Cloudflare 개인정보 안내](https://www.cloudflare.com/privacypolicy/)를 참고하세요. 공개 사이트와 로컬 개인 미리보기는 별도 주소로 유지합니다.
 
 ## 빌드와 배포
@@ -40,9 +40,9 @@ npm run preview:beta
 
 | 생성 파일 | 용도 |
 | --- | --- |
-| `artifacts/longview-source.zip` | GitHub 공개 후보 소스, 의존성 잠금 파일, 설명서와 테스트 |
-| `artifacts/longview-static.zip` | `dist` 안의 웹 배포 파일만 포함 |
-| `artifacts/longview-showcase.zip` | 구현 소스를 제외한 검증 보고서와 화면, 세금 계산 정책 |
+| `artifacts/longviewbird-source.zip` | GitHub 공개 후보 소스, 의존성 잠금 파일, 설명서와 테스트 |
+| `artifacts/longviewbird-static.zip` | `dist` 안의 웹 배포 파일만 포함 |
+| `artifacts/longviewbird-showcase.zip` | 구현 소스를 제외한 검증 보고서와 화면, 세금 계산 정책 |
 | `artifacts/SHA256SUMS` | 세 압축 파일의 무결성 확인 |
 
 [Cloudflare Workers 정적 자산](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/)을 사용합니다. 정적 자산 요청은 무료이며 현재 구성은 서버 함수, 유료 데이터, 커스텀 도메인, 저장소 바인딩을 추가하지 않습니다. [헤더 설정](https://developers.cloudflare.com/workers/static-assets/headers/)은 `public/_headers`에 있습니다. [배포 설정](../wrangler.jsonc)은 `dist`만 가리킵니다. GitHub Actions 자동 실행은 비활성화되어 있습니다. [검증 워크플로 예시](github-actions.yml.example)는 배포 없이 빌드와 테스트를 수행합니다. 활성화할 때에는 워크플로 작성 권한이 있는 계정으로 이 파일을 `.github/workflows/ui.yml`로 옮기고 `release-files.txt`에서도 경로를 바꿔 정렬하세요.

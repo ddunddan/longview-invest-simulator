@@ -253,7 +253,7 @@ def build(folder):
 
 def write_private(output, data):
     # mkstemp supplies owner-only permissions. Replace atomically once valid.
-    descriptor, path = tempfile.mkstemp(dir=output.parent, prefix=".longview-")
+    descriptor, path = tempfile.mkstemp(dir=output.parent, prefix=".longviewbird-")
     try:
         with os.fdopen(descriptor, "w", encoding="utf-8") as stream:
             json.dump(data, stream, separators=(",", ":"), ensure_ascii=False, allow_nan=False)

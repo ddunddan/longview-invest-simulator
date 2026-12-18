@@ -1,3 +1,4 @@
+import { Mascot } from './BirdBrand'
 import { useState } from 'react'
 import { Plus, RotateCcw, Search, X, Check, ArrowRight } from 'lucide-react'
 import { assets, initial, problem, type Plan, type Ticker } from './demo'
@@ -280,10 +281,14 @@ export function Saved({
   return (
     <div className="saved">
       {plans.length === 0 ? (
-        <p>
-          저장한 조건이 없습니다. 시뮬레이터에서 ‘저장’을 누르면 이 브라우저에서
-          다시 열 수 있습니다.
-        </p>
+        <div className="emptyIntro">
+          <Mascot empty />
+          <h3>저장한 조건이 없습니다</h3>
+          <p>
+            투자 시뮬레이터에서 북마크 버튼을 누르면
+            <br />이 브라우저에서 조건을 다시 열 수 있어요.
+          </p>
+        </div>
       ) : (
         plans.map((p, i) => (
           <div key={i} className="savedItem">

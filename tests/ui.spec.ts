@@ -122,9 +122,9 @@ test('세후 내역·원장 접근성, 월 선택과 내보낸 원장 대조', a
   const download = page.waitForEvent('download')
   await dialog.getByRole('button', { name: '전체 JSON' }).click()
   const { readFile } = await import('node:fs/promises')
-  const data = JSON.parse(
-    await readFile(await (await download).path(), 'utf-8'),
-  )
+  const exported = await download
+  expect(exported.suggestedFilename()).toBe('longviewbird-simulation.json')
+  const data = JSON.parse(await readFile(await exported.path(), 'utf-8'))
   expect(data.policy.version).toEqual('KR-US-2026.1')
   expect(data.input.frames.at(-1).date).toEqual('2025-12-31')
   expect(data.ledger).toHaveLength(482)
@@ -232,4 +232,24 @@ test('첫 납입 전 빈 원장, 고정환율 효과 0원, 계산 근거 확인'
   await expect(page.getByRole('dialog')).toContainText(
     '이달에는 거래가 없습니다.',
   )
+})
+
+test('이전 주소의 저장 조건을 복원하고 삭제 후 다시 불러오지 않는다', async ({
+  page,
+}) => {
+  await page.locator('.save').click()
+  await page.evaluate(() => {
+    const key = 'longviewbird:demo:2'
+    const original = localStorage.getItem(key)!
+    localStorage.setItem('longview:demo:2', original)
+    localStorage.removeItem(key)
+  })
+  await page.reload()
+  await expect(page.locator('.save')).toHaveAttribute('aria-pressed', 'true')
+  await page.locator('.save').click()
+  await page.reload()
+  await expect(page.locator('.save')).toHaveAttribute('aria-pressed', 'false')
+  expect(
+    await page.evaluate(() => localStorage.getItem('longview:demo:2')),
+  ).toBeNull()
 })

@@ -1,0 +1,122 @@
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.26em;
+  white-space: nowrap;
+  color: #122746;
+  font-weight: 790;
+  letter-spacing: -0.055em;
+  line-height: 1.2;
+}
+.wordmark img {
+  width: 1.46em;
+  height: 1.46em;
+}
+.wordmark b {
+  color: #2059e1;
+  font-weight: 720;
+}
+.birdScene {
+  width: 100%;
+  display: block;
+  border-radius: 14px;
+}
+.saved .emptyIntro {
+  text-align: center;
+  margin: 0 auto;
+  max-width: 354px;
+}
+.emptyIntro h3 {
+  font-size: 18px;
+  margin-top: 20px;
+}
+/* Leave the app's controls at full size even with enlarged text. */
+.navInner,
+.identity,
+.navInner nav {
+  flex-wrap: wrap;
+  height: auto;
+}
+.navInner {
+  min-height: 72px;
+  row-gap: 0;
+}
+.navInner nav button {
+  min-height: 72px;
+}
+.navInner .tools,
+.navInner nav button {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.navInner .brand {
+  min-height: 52px;
+}
+@media (min-width: 721px) and (max-width: 960px) {
+  .navInner {
+    column-gap: 14px;
+    width: 96%;
+  }
+  .navInner nav {
+    gap: 12px;
+  }
+}
+@media (max-width: 850px) {
+  .navInner {
+    width: 100%;
+    padding: 0 18px;
+    column-gap: 0;
+  }
+  .navInner nav {
+    width: 100%;
+    order: 3;
+    justify-content: space-between;
+    gap: 0 8px;
+  }
+  .navInner nav button {
+    min-height: 45px;
+  }
+  .brand .wordmark img {
+    width: 1.28em;
+    height: 1.28em;
+  }
+  .navInner .identity {
+    display: contents;
+  }
+  .navInner .betaTag {
+    margin-inline-start: 5px;
+  }
+}
+@media (max-width: 420px) {
+  .navInner {
+    padding: 0 12px;
+  }
+  .navInner .tools {
+    gap: 2px;
+  }
+  .navInner .tools .demo {
+    padding-inline: 6px;
+  }
+  .navInner .betaTag {
+    padding-inline: 5px;
+  }
+  .brand .wordmark {
+    gap: 0.19em;
+  }
+}
+@media (max-width: 369px) {
+  .navInner .brand {
+    font-size: 17px;
+  }
+  .navInner .betaTag {
+    margin-inline-start: 3px;
+  }
+}
+@media (max-width: 340px) {
+  .navInner {
+    padding: 0 8px;
+  }
+  .navInner nav {
+    padding-inline: 4px;
+  }
+}

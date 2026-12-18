@@ -1,8 +1,9 @@
+import { Mascot } from './BirdBrand'
 import { useState } from 'react'
 import { Copy, Check } from 'lucide-react'
 
 const feedback = [
-  'Longview v0.5 공개 베타',
+  'Longviewbird v0.5 공개 베타',
   '사용한 메뉴와 기기',
   '가상 예시로 문제를 재현하는 순서',
   '기대했던 결과',
@@ -13,7 +14,8 @@ export function BetaNotice() {
   const [copied, setCopied] = useState<'done' | 'manual'>()
   return (
     <div className="notes betaNotice">
-      <h3>Longview 0.5 · 공개 베타</h3>
+      <Mascot />
+      <h3>Longviewbird를 처음 쓰시나요?</h3>
       <p>
         투자 조건을 바꿔 원금과 매도 후 수령액을 비교해 보세요. 기본 예시의
         주가는 모두 가상입니다. 실제 거래나 계좌 연결은 지원하지 않습니다.

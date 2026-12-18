@@ -80,14 +80,47 @@ test('공개 베타 도움말, 저장소 차단과 파일 형식 오류 복구',
   await beta.click()
   await expect(dialog).toHaveCount(1)
   await page.keyboard.press('Escape')
-  await page
-    .locator('input[type=file]')
-    .setInputFiles({
-      name: 'broken.json',
-      mimeType: 'application/json',
-      buffer: Buffer.from('null'),
-    })
-  await expect(page.getByRole('alert')).toContainText('Longview 일별 자료')
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'broken.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from('null'),
+  })
+  await expect(page.getByRole('alert')).toContainText('Longviewbird 일별 자료')
   await page.getByRole('button', { name: '기본 자료로 복귀' }).click()
   await expect(page.locator('.daily .figure')).toBeVisible()
+})
+
+test('이전 주소의 분석 메뉴를 새 주소로 연결하고 저장 조건은 분리한다', async ({
+  page,
+  baseURL,
+}) => {
+  const oldOrigin = 'https://longview-invest-simulator.soonlio.workers.dev'
+  const newOrigin = 'https://longviewbird.soonlio.workers.dev'
+  // Intercept both origins. Serve the local app and keep Vite HMR offline.
+  await page.routeWebSocket('**/*', () => {})
+  await page.route('**/*', async (route) => {
+    const url = new URL(route.request().url())
+    if (![oldOrigin, newOrigin].includes(url.origin)) return route.abort()
+    const local = new URL(baseURL!)
+    local.pathname = url.pathname
+    local.search = url.search
+    const response = await page.request.get(local.href)
+    await route.fulfill({ response })
+  })
+  await page.goto(oldOrigin)
+  await page.locator('.save').click()
+  for (const hash of ['#daily', '#risk']) {
+    await page.goto(oldOrigin + '/' + hash)
+    const link = page.locator('.addressNotice a')
+    await expect(link).toHaveAttribute('href', newOrigin + '/' + hash)
+    await link.click()
+    await expect(page).toHaveURL(newOrigin + '/' + hash)
+    await expect(
+      page.locator(hash === '#risk' ? '.riskView .figure' : '.daily .figure'),
+    ).toBeVisible()
+    await expect(page.locator('.addressNotice')).toHaveCount(0)
+    expect(await page.evaluate(() => localStorage.length)).toBe(0)
+  }
+  await page.goto(oldOrigin)
+  await expect(page.locator('.save')).toHaveAttribute('aria-pressed', 'true')
 })

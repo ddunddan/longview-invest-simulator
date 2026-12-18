@@ -30,12 +30,15 @@ import { Chart } from './Chart'
 import { Sheet, type Overlay } from './Sheet'
 import { Daily } from './Daily'
 import { BetaNotice } from './BetaNotice'
+import { Wordmark } from './BirdBrand'
 import './style.css'
+import './bird.css'
 
-const storage = 'longview:demo:2'
+const storage = 'longviewbird:demo:2'
 function read(): Plan[] {
   try {
-    const saved = localStorage.getItem(storage)
+    const saved =
+      localStorage.getItem(storage) ?? localStorage.getItem('longview:demo:2')
     const items = JSON.parse(
       saved ?? localStorage.getItem('longview:demo:1') ?? '[]',
     )
@@ -133,6 +136,7 @@ function App() {
   function save(next: Plan[]) {
     try {
       localStorage.setItem(storage, JSON.stringify(next))
+      localStorage.removeItem('longview:demo:2')
       setPlans(next)
       fail('')
     } catch {
@@ -175,9 +179,8 @@ function App() {
       <header>
         <div className="navInner">
           <div className="identity">
-            <a className="brand" href="./">
-              <img src="/mark.svg" alt="" width="32" height="32" />
-              Longview
+            <a className="brand" href="./" aria-label="Longviewbird">
+              <Wordmark />
             </a>
             <button
               className="betaTag"
@@ -231,6 +234,20 @@ function App() {
           </div>
         </div>
       </header>
+      {location.hostname ===
+        'longview-invest-simulator.soonlio.workers.dev' && (
+        <aside className="addressNotice">
+          <a
+            href={
+              'https://longviewbird.soonlio.workers.dev/' + (daily ? route : '')
+            }
+          >
+            새 주소에서 열기
+          </a>{' '}
+          이 주소에 저장한 조건은 여기서 계속 사용할 수 있어요. 새 주소와는
+          동기화되지 않아요.
+        </aside>
+      )}
       {daily ? (
         <Daily overlay={overlay} open={open} showRisk={drawdown} />
       ) : (
