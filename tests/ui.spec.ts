@@ -1,0 +1,235 @@
+import { test, expect } from '@playwright/test'
+import AxeBuilder from '@axe-core/playwright'
+test.beforeEach(async ({ page }) => {
+  await page.goto('/')
+  await page.locator('.figure').waitFor()
+  await page.evaluate(() => document.fonts.ready)
+})
+test('첫 화면, 하락 분석, 접근성', async ({ page }, info) => {
+  const capture = async (screen: string) => {
+    await page.screenshot({
+      path: 'docs/' + screen + '-' + info.project.name + '.png',
+    })
+    const audit = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
+      .analyze()
+    expect
+      .soft(audit.violations.map((v) => [v.id, v.nodes.map((n) => n.target)]))
+      .toEqual([])
+  }
+  await expect(page.getByRole('slider')).toBeInViewport({ ratio: 0.97 })
+  await capture('home')
+  await page.locator('.edit').click()
+  await capture('settings')
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.edit')).toBeFocused()
+  await page.getByRole('button', { name: '하락 분석' }).click()
+  await expect(page.locator('tbody tr').first()).toBeVisible()
+  await capture('risk')
+  await expect(page.locator('.riskReportHeading')).toContainText('가상 주가')
+  await page.locator('.riskReport').screenshot({
+    path: 'docs/risk-summary-' + info.project.name + '.png',
+  })
+})
+test('비중 오류, 취소, 적용, 브라우저 저장 및 복원', async ({ page }) => {
+  const figure = page.locator('.figure')
+  const start = await figure.textContent()
+  await page.locator('.save').click()
+  await page.locator('.edit').click()
+  await page.getByLabel('VOO 비중').fill('25')
+  await expect(page.locator('.primary')).toBeDisabled()
+  await page.keyboard.press('Escape')
+  await expect(figure).toHaveText(start!)
+  await page.locator('.edit').click()
+  await page.locator('.add summary').click()
+  await page.getByLabel('종목 검색').fill('애플')
+  await page.getByRole('button', { name: /AAPL/ }).click()
+  await page.getByText('균등 배분').click()
+  await page.locator('.primary').click()
+  await expect(figure).not.toHaveText(start!)
+  await page.reload()
+  await page.getByRole('button', { name: /저장한 조건/ }).click()
+  await page.locator('.savedItem button').first().click()
+  await expect(figure).toHaveText(start!)
+  await page.locator('.save').click()
+  await page.getByRole('button', { name: /저장한 조건/ }).click()
+  await expect(page.locator('.saved')).toContainText('저장한 조건이 없습니다')
+})
+test('월별 탐색 및 통화와 기간 전환', async ({ page }) => {
+  await page.getByText('달러', { exact: true }).click()
+  await expect(page.locator('.figure')).toContainText('$')
+  await page.getByText('1년', { exact: true }).click()
+  const graph = page.getByRole('slider')
+  await graph.focus()
+  await page.keyboard.press('Home')
+  await expect(graph).toHaveAttribute('aria-valuetext', /2024.12/)
+  await page.keyboard.press('ArrowRight')
+  await expect(graph).toHaveAttribute('aria-valuetext', /2025.01/)
+  await page.keyboard.press('End')
+  await expect(graph).toHaveAttribute('aria-valuenow', '12')
+  await page.getByText('월별 내역').click()
+  await expect(page.locator('dialog tbody tr')).toHaveCount(121)
+})
+test('미래 가정 0% · 1년간 매월 50만원, 초기 1000만원', async ({ page }) => {
+  await page.locator('.edit').click()
+  await page.getByRole('button', { name: '미래 가정' }).click()
+  await page.locator('dialog').getByText('1년', { exact: true }).click()
+  await page.getByLabel(/연 가격수익률/).fill('0')
+  await page.locator('.primary').click()
+  await expect(page.locator('.figure')).toHaveText('16,000,000원')
+  await expect(page.locator('.receipt strong')).toContainText('16,000,000원')
+})
+
+test('세후 내역·원장 접근성, 월 선택과 내보낸 원장 대조', async ({
+  page,
+}, info) => {
+  const report = page.locator('.receipt')
+  const audit = async () => {
+    const result = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
+      .analyze()
+    expect
+      .soft(result.violations.map((v) => [v.id, v.nodes.map((n) => n.target)]))
+      .toEqual([])
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true)
+  }
+  await report.locator('summary').click()
+  await expect(report).toContainText('재투자 순배당7,212,347원')
+  await expect(report).toContainText('미국 배당 원천세1,272,767원')
+  await expect(report).toContainText('취득원가77,212,347원')
+  await expect(report).toContainText('예상 양도세 합계19,079,729원')
+  await expect(report).toContainText('환율 효과+11,440,879원')
+  await expect(report).toContainText('+14.61%')
+  await report.screenshot({
+    path: 'docs/settlement-' + info.project.name + '.png',
+  })
+  await audit()
+  await report.getByRole('button', { name: '거래 원장' }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.locator('.trade')).toHaveCount(4)
+  await dialog.locator('.trade summary').first().click()
+  await expect(
+    dialog.getByText('배당 대상 수량', { exact: false }).first(),
+  ).toBeVisible()
+  await audit()
+  await dialog.getByLabel('거래 월').selectOption('0')
+  await expect(dialog.locator('.trade')).toHaveCount(2)
+  await expect(dialog.locator('.trade').first()).toContainText('6,000,000원')
+  const download = page.waitForEvent('download')
+  await dialog.getByRole('button', { name: '전체 JSON' }).click()
+  const { readFile } = await import('node:fs/promises')
+  const data = JSON.parse(
+    await readFile(await (await download).path(), 'utf-8'),
+  )
+  expect(data.policy.version).toEqual('KR-US-2026.1')
+  expect(data.input.frames.at(-1).date).toEqual('2025-12-31')
+  expect(data.ledger).toHaveLength(482)
+  expect(data.rows).toHaveLength(121)
+  const end = data.rows.at(-1)
+  const sum = data.ledger.reduce(
+    (n: number, e: { amount: string }) => n + Number(e.amount),
+    0,
+  )
+  expect(sum).toBeCloseTo(end.cost, 5)
+  expect(end.value - end.capitalTax).toBeCloseTo(end.takeHome, 5)
+  await page.keyboard.press('Escape')
+  await expect(report.locator('strong')).toContainText(
+    Math.round(end.takeHome).toLocaleString('ko-KR') + '원',
+  )
+  await expect(page.locator('.figure')).toHaveText(
+    Math.round(end.value).toLocaleString('ko-KR') + '원',
+  )
+})
+
+test('미래 일시금 1천만원, 1년 50%의 공제와 추정 제외', async ({ page }) => {
+  await page.locator('.edit').click()
+  await page.getByRole('button', { name: '미래 가정' }).click()
+  await page.locator('dialog').getByText('1년', { exact: true }).click()
+  await page.getByLabel(/연 가격수익률/).fill('50')
+  await page.getByLabel(/월 적립금/).fill('0')
+  await page.locator('.primary').click()
+  const report = page.locator('.receipt')
+  await report.locator('summary').click()
+  await expect(page.locator('.figure')).toHaveText('15,000,000원')
+  await expect(report).toContainText('과세표준2,500,000원')
+  await expect(report).toContainText('예상 양도세 합계550,000원')
+  await expect(report.locator('strong')).toHaveText('14,450,000원')
+  await page.locator('.edit').click()
+  await page.getByLabel(/세후 수령액 추정/).selectOption('excluded')
+  await page.locator('.primary').click()
+  await expect(report.locator('strong')).toHaveText('추정 제외')
+  await expect(page.locator('.figure')).toHaveText('15,000,000원')
+  await report.locator('summary').click()
+  await expect(report).not.toContainText('과세표준')
+})
+
+test('고액 납입으로 금융소득 기준을 넘으면 최종 세후액을 감춘다', async ({
+  page,
+}) => {
+  await page.locator('.edit').click()
+  await page.getByLabel(/월 적립금/).fill('100000')
+  await page.locator('.primary').click()
+  await expect(page.locator('.receipt strong')).toHaveText('추정 제외')
+  await page.locator('.receipt summary').click()
+  await expect(page.getByRole('status')).toContainText('종합과세')
+  await expect(page.locator('.report')).not.toContainText('세후 순손익')
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true)
+})
+
+test('기존 조건에서 가상 세율을 가져오지 않고 원본 저장값은 유지한다', async ({
+  page,
+}) => {
+  const legacy = [
+    {
+      holdings: [{ id: 'AAPL', weight: 100 }],
+      initial: 1000,
+      monthly: 0,
+      years: 1,
+      fixed: true,
+      future: true,
+      rate: 50,
+      levy: 100,
+    },
+  ]
+  await page.evaluate(
+    (raw) => localStorage.setItem('longview:demo:1', raw),
+    JSON.stringify(legacy),
+  )
+  await page.reload()
+  await page.getByRole('button', { name: /저장한 조건/ }).click()
+  await page.locator('.savedItem button').first().click()
+  await expect(page.locator('.receipt strong')).toHaveText('14,450,000원')
+  await expect(page.locator('.save')).toHaveAttribute('aria-pressed', 'true')
+  expect(
+    await page.evaluate(() => localStorage.getItem('longview:demo:1')),
+  ).toBe(JSON.stringify(legacy))
+})
+
+test('첫 납입 전 빈 원장, 고정환율 효과 0원, 계산 근거 확인', async ({
+  page,
+}) => {
+  await page.locator('.edit').click()
+  await page.getByLabel(/초기 투자금/).fill('0')
+  await page.getByRole('combobox', { name: '환율' }).selectOption('1')
+  await page.locator('.primary').click()
+  const receipt = page.locator('.receipt')
+  await receipt.locator('summary').click()
+  await expect(receipt).toContainText('환율 효과0원')
+  await receipt.getByRole('button', { name: '계산 기준과 출처' }).click()
+  await expect(page.getByRole('dialog')).toContainText('KR-US-2026.1')
+  await expect(page.getByRole('dialog').getByRole('link')).toHaveCount(3)
+  await page.keyboard.press('Escape')
+  await receipt.getByRole('button', { name: '거래 원장' }).click()
+  await page.getByLabel('거래 월').selectOption('0')
+  await expect(page.getByRole('dialog')).toContainText(
+    '이달에는 거래가 없습니다.',
+  )
+})

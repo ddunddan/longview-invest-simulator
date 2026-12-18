@@ -1,0 +1,404 @@
+.riskTools,
+.asOf,
+.peakHead,
+.peakFacts,
+.thresholdPanel,
+.monthBack {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.riskView .riskTools {
+  flex-wrap: wrap;
+  padding: 27px 2px 20px;
+}
+.riskDateNote {
+  color: var(--sub);
+  font-size: 13px;
+  line-height: 1.55;
+  margin: 0 2px 14px;
+}
+.riskTools select {
+  font-size: 19px;
+  font-weight: 700;
+  margin: 0;
+  color: var(--ink);
+  min-height: 43px;
+  min-width: 112px;
+}
+.riskTools .sourceLabel,
+.asOf,
+.quoteDay,
+.peakFacts span,
+.riskMeta,
+.incidentHeader,
+.monthBack {
+  font-size: 14px;
+  color: var(--sub);
+}
+.asOf {
+  margin-left: auto;
+  gap: 7px;
+}
+.asOf input {
+  width: auto;
+  color: var(--ink);
+  background: transparent;
+  font-size: 14px;
+}
+.asOf input:focus-visible {
+  box-shadow: 0 0 0 2px var(--blue);
+  border-radius: 4px;
+}
+.monthBack,
+.peakHead,
+.thresholdPanel {
+  justify-content: space-between;
+}
+.monthBack {
+  margin-bottom: 12px;
+}
+.peakFacts {
+  gap: 36px;
+}
+.peakFacts > div {
+  display: grid;
+  gap: 7px;
+}
+.peakFacts > div + div {
+  padding-left: 36px;
+  border-left: 1px solid var(--line);
+}
+.peakFacts b {
+  font-size: 23px;
+  letter-spacing: -0.04em;
+}
+.peakFacts small,
+.incidentData small,
+.outcomes small,
+.incident small,
+.incidents h2 small {
+  color: var(--sub);
+  font-size: 12px;
+  font-weight: 500;
+}
+.quoteDay strong {
+  margin-left: 5px;
+  color: var(--ink);
+  font-size: 16px;
+}
+.riskView .keys .crossDot {
+  background: #ae5b08;
+}
+.riskBounds b {
+  font-weight: 600;
+  color: var(--ink);
+}
+.thresholdPanel {
+  border-top: 1px solid var(--line);
+  background: #f9fbfe;
+  border-radius: 0 0 var(--radius) var(--radius);
+  padding: 14px var(--pad);
+  font-size: 14px;
+  font-weight: 620;
+}
+.thresholdPanel .choices {
+  margin: 0;
+}
+.thresholdPanel .choices button {
+  min-width: 65px;
+}
+.riskView .events {
+  padding: 26px var(--pad);
+}
+.riskView h2 {
+  font-size: 18px;
+  letter-spacing: -0.03em;
+}
+.riskReportHeading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+}
+.riskReportHeading span {
+  color: var(--sub);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.riskView .riskMeasures {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+  margin: 24px 0 14px;
+}
+.riskMeasures div {
+  font-size: 14px;
+  color: var(--sub);
+  display: grid;
+  gap: 7px;
+}
+.riskMeasures b {
+  font-weight: 660;
+  font-size: 22px;
+  letter-spacing: -0.04em;
+}
+.riskMeasures b:not(.negative, .positive) {
+  color: var(--ink);
+}
+.riskReport .ongoing,
+.riskEmpty {
+  border-radius: 10px;
+  padding: 11px 14px;
+  background: #f3f6fb;
+  color: #465773;
+  font-size: 13px;
+}
+.riskReport h3 {
+  margin: 26px 0 10px;
+  font-size: 16px;
+}
+.riskReport .outcomes {
+  margin: 0;
+}
+.outcomes td,
+.outcomes th {
+  vertical-align: middle;
+  padding-block: 12px;
+}
+.outcomes td:nth-child(4),
+.outcomes th:nth-child(4) {
+  background: #f6f8fe;
+  text-align: center;
+}
+.outcomes td:nth-child(3) {
+  padding-right: 4%;
+}
+.outcomes b {
+  font-weight: 600;
+}
+.outcomes small,
+.incident small {
+  display: block;
+  margin-top: 4px;
+}
+.riskReport .sampleNote {
+  font-size: 13px;
+}
+.incidentHeader,
+.incident summary {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr 1fr 1fr 18px;
+  text-align: right;
+  gap: 9px;
+  align-items: center;
+}
+.incidentHeader {
+  padding: 18px 0 11px;
+}
+.incident summary {
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+  font-weight: 550;
+}
+.incident summary b {
+  font-weight: 600;
+}
+.incident summary > :first-child,
+.incidentHeader > :first-child {
+  text-align: left;
+}
+.incident[open] summary svg {
+  transform: rotate(180deg);
+}
+.incidentData {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px 12px;
+  background: #f6f8fc;
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 14px;
+}
+.incidentData > div {
+  display: grid;
+  gap: 5px;
+  font-size: 13px;
+  color: var(--sub);
+}
+.incidentData b {
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.incidentData b:not(.positive, .negative) {
+  color: var(--ink);
+}
+.moreHits {
+  width: 100%;
+  margin-top: 10px;
+}
+.riskMeta {
+  padding: 20px 5px 0;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 900px) {
+  .peakFacts {
+    gap: 15px;
+  }
+  .peakFacts > div + div {
+    padding-left: 15px;
+  }
+  .peakFacts b {
+    font-size: 19px;
+  }
+}
+@media (max-width: 720px) {
+  .riskView .riskTools {
+    gap: 8px 10px;
+    padding: 16px 1px 12px;
+  }
+  .riskTools select {
+    font-size: 16px;
+    min-width: 87px;
+    min-height: 38px;
+    padding-inline: 8px;
+    max-width: 30vw;
+  }
+  .riskTools .sourceLabel,
+  .riskMeta,
+  .asOf,
+  .asOf input {
+    font-size: 12px;
+  }
+  .riskTools > button:last-child {
+    margin-left: auto;
+    padding-inline: 9px;
+    font-size: 12px;
+  }
+  .asOf {
+    margin-left: 0;
+    order: 3;
+    width: 100%;
+    height: 27px;
+  }
+  .asOf:has(+ .link) {
+    width: 75%;
+  }
+  .riskTools .link {
+    order: 4;
+  }
+  .peakHead {
+    display: block;
+  }
+  .quoteDay,
+  .quoteDay strong {
+    font-size: 13px;
+  }
+  .peakFacts {
+    margin-top: 15px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px;
+  }
+  .peakFacts > div {
+    gap: 4px;
+  }
+  .peakFacts b {
+    font-size: 17px;
+  }
+  .peakFacts span,
+  .riskMeasures div,
+  .thresholdPanel,
+  .incidentHeader,
+  .incident summary,
+  .incidentData span,
+  .riskReport .sampleNote {
+    font-size: 12px;
+  }
+  .peakFacts small,
+  .outcomes small,
+  .incidentData small,
+  .incident small {
+    font-size: 11px;
+  }
+  .riskView .toolbar {
+    margin-top: 15px;
+  }
+  .thresholdPanel {
+    display: block;
+    padding: 12px var(--pad);
+  }
+  .thresholdPanel .choices {
+    margin-top: 6px;
+    display: grid;
+    grid-template-columns: 1.6fr repeat(4, 1fr);
+    gap: 4px;
+  }
+  .thresholdPanel .choices button {
+    min-width: 0;
+    font-size: 12px;
+    padding: 0;
+    min-height: 36px;
+  }
+  .riskView h2 {
+    font-size: 16px;
+  }
+  .riskView .events {
+    padding: 19px var(--pad);
+  }
+  .riskView .riskMeasures {
+    grid-template-columns: 1fr 1fr;
+    gap: 17px 8px;
+    margin: 18px 0;
+  }
+  .riskMeasures b {
+    font-size: 19px;
+  }
+  .outcomes {
+    font-size: clamp(10px, 2.9vw, 13px);
+  }
+  .outcomes td:nth-child(3) {
+    padding-right: 1%;
+  }
+  .outcomes th,
+  .outcomes td {
+    overflow-wrap: anywhere;
+  }
+  .incidentHeader,
+  .incident summary {
+    grid-template-columns: 1.35fr 1fr 1fr 1fr 14px;
+    gap: 4px;
+    font-size: clamp(10px, 3vw, 13px);
+  }
+  .incidentData {
+    grid-template-columns: 1fr 1fr;
+    gap: 16px 8px;
+    padding: 14px;
+  }
+  .incidentData b {
+    font-size: 14px;
+  }
+  .riskView .events p {
+    font-size: 13px;
+  }
+  .monthBack {
+    font-size: 12px;
+  }
+}
+@media (max-width: 360px) {
+  .riskTools .sourceLabel {
+    font-size: 10px;
+  }
+  .riskView .riskTools {
+    gap: 6px;
+  }
+  .riskTools > button:last-child {
+    padding-inline: 6px;
+  }
+  .peakFacts > div + div {
+    padding-left: 7px;
+  }
+}

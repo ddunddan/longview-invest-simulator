@@ -1,0 +1,397 @@
+import { useState } from 'react'
+import { ChevronDown, Download, Landmark, ListOrdered } from 'lucide-react'
+import { assets, fmt, signed, pct, type Plan, type simulate } from './demo'
+import { policy } from './engine'
+
+type Result = ReturnType<typeof simulate>
+const won = (value: number | null) => (value === null ? '—' : fmt(value) + '원')
+const detail = (v: string | number, precision = 8) =>
+  Number(v).toLocaleString('ko-KR', { maximumFractionDigits: precision })
+const dollars = (v: string | number) => '$' + detail(v, 2)
+function Change({ value, usd = false }: { value: number; usd?: boolean }) {
+  const n = Math.round(Math.abs(value) * (usd ? 100 : 1)) * Math.sign(value)
+  return (
+    <b className={n > 0 ? 'positive' : n < 0 ? 'negative' : ''}>
+      {signed(n)}
+      {usd ? dollars(Math.abs(value)) : won(Math.abs(value))}
+    </b>
+  )
+}
+export function Notes({ plan }: { plan: Plan }) {
+  return (
+    <div className="notes">
+      <h3>가상 데이터로 체험하는 시뮬레이터</h3>
+      <p>
+        실제 시세·분배금·환율과 무관한 예시입니다. 과거 성과나 미래 전망으로
+        해석할 수 없습니다.
+      </p>
+      <h3>어떻게 매수하나요?</h3>
+      <p>
+        시작일과 매월 말 납입금을 지정 비중대로 소수점 매수합니다. 거래일과
+        결제일은 같고 수수료와 환전 비용은 0원으로 가정합니다. 보유분 매도나
+        리밸런싱은 없습니다.
+      </p>
+      <p>
+        {plan.future
+          ? '입력한 포트폴리오 연 가격수익률을 월복리로 환산해 모든 종목에 적용합니다. 월 성장배수는 (1 + 연 수익률)의 12제곱근입니다. 배당은 제외합니다.'
+          : '가상 종가에 아래 연 세전 배당률의 1/12을 곱해 주당 배당을 만듭니다. 월말 납입 전 보유분에 대해 당일 지급하고, 미국 원천세 15%를 뺀 뒤 같은 종목을 매수합니다.'}
+      </p>
+      {!plan.future && (
+        <p>
+          {plan.holdings
+            .map(
+              (h) =>
+                h.id + ' ' + Number((assets[h.id][4] * 100).toFixed(2)) + '%',
+            )
+            .join(' · ')}
+        </p>
+      )}
+      <h3>수익률과 환율 효과</h3>
+      <p>
+        차트 수익률은 해당 시점까지의 손익을 누적 납입금으로 나눈 값입니다. 기간
+        버튼은 표시 범위만 바꿉니다. 아래 정산표는 항상 종료일 기준입니다.
+      </p>
+      <p>
+        투자자 수익률은 실제 납입 시점마다 월복리로 불려 종료 평가액이 되는 월
+        수익률을 구한 뒤 연환산합니다. 시간가중 수익률은 매월 납입 직전 평가액을
+        전월 말 잔고로 나눈 배수를 첫 매수 이후부터 곱합니다. 둘 다 원화
+        기준이며 매도세 차감 전입니다.
+      </p>
+      <p>
+        {plan.fixed || plan.future
+          ? '환율은 1달러당 1,400원으로 고정합니다.'
+          : '시연용 월별 환율을 적용합니다.'}{' '}
+        달러 원금은 납입일마다 환전한 금액의 합입니다. 환율 효과는 같은 원화
+        납입금을 시작 환율로 매번 환전하고 배당도 다시 계산한 경우와의 평가액
+        차이입니다.
+      </p>
+      <h3>하락과 회복</h3>
+      <p>
+        시간가중 원화 지수의 월말 고점부터 회복까지를 한 사건으로 묶습니다. 월중
+        저점은 반영되지 않습니다.
+      </p>
+      <h3>일반계좌 · {policy.version}</h3>
+      <p>
+        2026년 규칙을 전체 경로에 고정한 추정입니다. 과거 세법을 재현하지
+        않습니다. 한국에 5년 이상 계속 거주하는 개인이자 미국 비거주·비시민권자,
+        국내 증권사 이용, 조약 적용, 다른 금융소득과 다른 주식 양도손익이 없는
+        경우를 가정합니다.
+      </p>
+      <p>
+        예시 ETF는 모두 회사형, 분배금은 전액 일반 배당, 국내 추가 원천세는
+        0으로 가정합니다. 실제 종목별 세무 분류는 확인되지 않았습니다. 어느 해든
+        세전 배당이 2천만원을 넘으면 종합과세에 필요한 정보가 부족해 최종 세후
+        금액을 표시하지 않습니다.
+      </p>
+      <p>
+        취득원가는 납입금과 지급일 환율로 환산한 재투자 순배당의 합입니다. 전량
+        매도 시 종목별 원화 양도손익을 합쳐 250만원까지 한 번 공제한 뒤 초과분에
+        국세 20%와 지방세 2%를 적용합니다. 예상 세액을 미리 뺀 수령액이며 실제
+        결제액이나 신고세액은 다를 수 있습니다. 각 금액을 표시할 때 반올림해
+        합계에 차이가 날 수 있습니다.
+      </p>
+      <p className="sources">
+        <a
+          href="https://www.nts.go.kr/nts/na/ntt/selectNttInfo.do?mi=13452&nttSn=1350977"
+          target="_blank"
+          rel="noreferrer"
+        >
+          국세청 해외주식과 세금
+        </a>
+        <a
+          href="https://www.irs.gov/pub/irs-trty/korea.pdf#page=17"
+          target="_blank"
+          rel="noreferrer"
+        >
+          한미 조세조약 제12조
+        </a>
+        <a
+          href="https://www.law.go.kr/법령/지방세법/제103조의3"
+          target="_blank"
+          rel="noreferrer"
+        >
+          지방세법 제103조의3
+        </a>
+      </p>
+    </div>
+  )
+}
+export function Report({
+  result,
+  plan,
+  help,
+  openLedger,
+}: {
+  result: Result
+  plan: Plan
+  help: () => void
+  openLedger: () => void
+}) {
+  const { rows, investorAnnual } = result
+  const last = rows.at(-1)!
+  const eligible = plan.tax === 'standard'
+  return (
+    <details className="receipt">
+      <summary>
+        <span>
+          <Landmark size={19} />
+          매도 후 수령액 <small>종료일 · 2026년 가정</small>
+        </span>
+        <strong>
+          {last.takeHome === null ? '추정 제외' : won(last.takeHome)}{' '}
+          <ChevronDown size={18} />
+        </strong>
+      </summary>
+      <div className="report">
+        {last.takeHome === null && (
+          <p role="status">
+            {!eligible
+              ? '기본 가정 외의 소득·특례를 고려해 세후 추정을 제외했습니다.'
+              : last.limitYear +
+                '년 가상 세전 배당이 2천만원을 넘었습니다. 종합과세 등 추가 납부액을 알 수 없어 최종 수령액은 계산하지 않습니다.'}
+          </p>
+        )}
+        <div className="columns">
+          <section className="breakdown">
+            <h3>
+              보유 중 쌓인 손익 <small>매도 전</small>
+            </h3>
+            <div>
+              납입 원금<b>{won(last.paid)}</b>
+            </div>
+            <div>
+              세전 배당<b>{won(last.grossDiv)}</b>
+            </div>
+            <div>
+              미국 배당 원천세<b>{won(last.withheld)}</b>
+            </div>
+            <div>
+              재투자 순배당<b>{won(last.netDiv)}</b>
+            </div>
+            <div>
+              취득원가<b>{won(last.cost)}</b>
+            </div>
+            <div>
+              실현 매매손익<b>0원</b>
+            </div>
+            <div>
+              미실현 매매손익
+              <Change value={last.gain} />
+            </div>
+            <div className="subtotal">
+              계좌 평가액<b>{won(last.value)}</b>
+            </div>
+            <p>
+              {plan.future
+                ? '미래 가정은 배당과 배당 원천세를 제외합니다.'
+                : '원천세는 지급할 때 한 번만 차감합니다. 순배당으로 매수한 금액은 취득원가에 포함합니다.'}
+            </p>
+          </section>
+          <section className="breakdown">
+            <h3>
+              종료일에 모두 팔면 <small>일반계좌</small>
+            </h3>
+            <div>
+              합산 양도손익
+              <Change value={last.gain} />
+            </div>
+            {eligible && (
+              <>
+                <div>
+                  적용한 기본공제<b>{won(last.deduction)}</b>
+                </div>
+                <div>
+                  과세표준<b>{won(last.taxBase)}</b>
+                </div>
+                <div>
+                  양도소득세 · 20%<b>{won(last.incomeTax)}</b>
+                </div>
+                <div>
+                  지방소득세 · 2%<b>{won(last.localTax)}</b>
+                </div>
+                <div>
+                  예상 양도세 합계<b>{won(last.capitalTax)}</b>
+                </div>
+              </>
+            )}
+            {last.takeHome !== null && (
+              <>
+                <div>
+                  세후 순손익
+                  <Change value={last.netProfit!} />
+                </div>
+                <div className="subtotal">
+                  예상 수령액<b>{won(last.takeHome)}</b>
+                </div>
+              </>
+            )}
+            <p>
+              {last.totalTax !== null && (
+                <>
+                  배당 원천세를 포함한 총 예상 세금은{' '}
+                  <b>{won(last.totalTax)}</b>입니다.{' '}
+                </>
+              )}
+              금융소득 종합과세는 제외합니다. 한국 거주 개인의 일반 배당과
+              회사형 ETF를 가정합니다. 연도별 세법, 다른 계좌 손익과 추가 과세는
+              반영하지 않습니다.
+            </p>
+          </section>
+        </div>
+        <section className="breakdown returns">
+          <h3>
+            수익률과 환율 효과 <small>매도 전</small>
+          </h3>
+          <div>
+            투자자 연환산 수익률 · 월 IRR 기준<b>{pct(investorAnnual)}</b>
+          </div>
+          <div>
+            입출금 효과를 뺀 누적 수익률 · TWR<b>{pct(last.unit - 1)}</b>
+          </div>
+          <div>
+            달러 원금 대비 손익
+            <Change value={last.usdProfit} usd />
+          </div>
+          <div>
+            원화 원금 대비 손익
+            <Change value={last.profit} />
+          </div>
+          <div>
+            시작 환율 유지 시 평가액<b>{won(last.fixedValue)}</b>
+          </div>
+          <div>
+            환율 효과
+            <Change value={last.fxEffect} />
+          </div>
+        </section>
+        <div className="reportActions">
+          <button onClick={openLedger}>
+            <ListOrdered size={17} />
+            거래 원장
+          </button>
+          <button className="link" onClick={help}>
+            계산 기준과 출처
+          </button>
+        </div>
+      </div>
+    </details>
+  )
+}
+
+export function Ledger({ result, plan }: { result: Result; plan: Plan }) {
+  const { rows, ledger } = result
+  const [month, select] = useState(rows.length - 1)
+  const row = rows[month]
+  const entries = ledger.filter((e) => e.date === row.date)
+  function download() {
+    const payload = {
+      source: 'Longview synthetic data · v0.2',
+      policy,
+      plan,
+      ...result,
+    }
+    const url = URL.createObjectURL(
+      new Blob([JSON.stringify(payload, null, 2)], {
+        type: 'application/json',
+      }),
+    )
+    const link = document.createElement('a')
+    link.href = url
+    link.download = 'longview-simulation.json'
+    link.click()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
+  return (
+    <>
+      <div className="ledgerNav">
+        <select
+          aria-label="거래 월"
+          value={month}
+          onChange={(e) => select(Number(e.target.value))}
+        >
+          {[...rows].reverse().map((r) => (
+            <option key={r.month} value={r.month}>
+              {r.label}
+            </option>
+          ))}
+        </select>
+        <button onClick={download}>
+          <Download size={16} />
+          전체 JSON
+        </button>
+      </div>
+      <div className="notes ledger" key={month}>
+        <p>가상 거래 · 1달러당 {detail(row.fx)}원</p>
+        <h3>월말 보유 내역</h3>
+        {Object.entries(row.positions).map(([id, pos]) => (
+          <div key={id} className="position">
+            <b>
+              {id} · {detail(pos.shares)}주
+            </b>
+            <p>
+              취득원가 {won(pos.cost)} · 평가액 {won(pos.value)}
+            </p>
+            <p>
+              미실현 손익 <Change value={pos.gain} />
+            </p>
+          </div>
+        ))}
+        <h3>
+          이번 달 거래 <small>{entries.length}건</small>
+        </h3>
+        {!entries.length && <p>이달에는 거래가 없습니다.</p>}
+        {entries.map((e, i) => (
+          <details key={i} className="trade">
+            <summary>
+              {e.id} ·{' '}
+              {e.kind === 'buy'
+                ? '납입 매수'
+                : e.kind === 'reinvest'
+                  ? '배당 재투자'
+                  : '주식 분할'}
+              <b>{won(Number(e.amount))}</b>
+              <ChevronDown size={16} />
+            </summary>
+            <div className="breakdown">
+              {e.kind === 'reinvest' && (
+                <>
+                  <div>
+                    배당 대상 수량<b>{detail(e.eligible!)}주</b>
+                  </div>
+                  <div>
+                    주당 세전 배당<b>${detail(e.perShare!)}</b>
+                  </div>
+                  <div>
+                    세전 배당<b>${detail(e.grossUsd!)}</b>
+                  </div>
+                  <div>
+                    미국 원천세<b>${detail(e.withheldUsd!)}</b>
+                  </div>
+                </>
+              )}
+              <div>
+                달러 매수액<b>${detail(e.amountUsd)}</b>
+              </div>
+              <div>
+                종가<b>${detail(e.price)}</b>
+              </div>
+              <div>
+                수량 변동<b>{detail(e.change)}주</b>
+              </div>
+              <div>
+                거래 후 보유 수량<b>{detail(e.shares)}주</b>
+              </div>
+              <div>
+                거래 후 종목 취득원가<b>{won(Number(e.cost))}</b>
+              </div>
+            </div>
+          </details>
+        ))}
+        <p>
+          표시 금액과 수량은 반올림합니다. 전체 JSON에는 투자 조건과 가상 입력
+          자료, 거래별 계산값, 월별 잔액이 포함됩니다.
+        </p>
+      </div>
+    </>
+  )
+}

@@ -1,0 +1,468 @@
+import { useEffect, useMemo, useState } from 'react'
+import { createRoot } from 'react-dom/client'
+import {
+  ArrowDownRight,
+  Bookmark,
+  Check,
+  ChevronRight,
+  CircleHelp,
+  Coins,
+  FlaskConical,
+  PanelLeftOpen,
+  Pencil,
+  SlidersHorizontal,
+  Wallet,
+  Database,
+} from 'lucide-react'
+import {
+  initial,
+  episodes,
+  fmt,
+  pct,
+  simulate,
+  problem,
+  type Plan,
+  type Row,
+} from './demo'
+import { Editor, Saved, SymbolIcon } from './Editor'
+import { Notes, Report, Ledger } from './Statement'
+import { Chart } from './Chart'
+import { Sheet, type Overlay } from './Sheet'
+import { Daily } from './Daily'
+import { BetaNotice } from './BetaNotice'
+import './style.css'
+
+const storage = 'longview:demo:2'
+function read(): Plan[] {
+  try {
+    const saved = localStorage.getItem(storage)
+    const items = JSON.parse(
+      saved ?? localStorage.getItem('longview:demo:1') ?? '[]',
+    )
+    if (!Array.isArray(items)) return []
+    const plans: Plan[] = []
+    for (const item of items) {
+      if (
+        !item ||
+        !Array.isArray(item.holdings) ||
+        item.holdings.some((h: unknown) => !h)
+      )
+        continue
+      const { initial, monthly, years, fixed, future, rate } = item
+      const holdings = item.holdings.map(
+        ({ id, weight }: Plan['holdings'][number]) => ({ id, weight }),
+      )
+      const plan = {
+        holdings,
+        initial,
+        monthly,
+        years,
+        fixed,
+        future,
+        rate,
+        tax: saved === null ? 'standard' : item.tax,
+      }
+      if (
+        !problem(plan) &&
+        !plans.some((v) => JSON.stringify(v) === JSON.stringify(plan))
+      )
+        plans.push(plan)
+      if (plans.length === 20) break
+    }
+    return plans
+  } catch {
+    return []
+  }
+}
+function History({ rows, risk }: { rows: Row[]; risk: boolean }) {
+  return (
+    <div className="table">
+      <table>
+        <thead>
+          <tr>
+            <th>월</th>
+            <th>{risk ? '고점 대비' : '납입 원금'}</th>
+            <th>평가액</th>
+          </tr>
+        </thead>
+        <tbody>
+          {[...rows].reverse().map((r) => (
+            <tr key={r.month}>
+              <td>{r.label}</td>
+              <td>{risk ? pct(r.drop) : fmt(r.paid) + '원'}</td>
+              <td>{fmt(r.value)}원</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+function App() {
+  const [plan, update] = useState(initial)
+  const [route, setRoute] = useState(location.hash)
+  const drawdown = route === '#risk'
+  const daily = route === '#daily' || drawdown
+  const go = (hash: string) => {
+    location.hash = hash
+    setRoute(hash)
+    open(null)
+    window.scrollTo(0, 0)
+  }
+  useEffect(() => {
+    const onChange = () => {
+      if (location.hash === '#main') return
+      setRoute(location.hash)
+      toggle(false)
+      open(null)
+      window.scrollTo(0, 0)
+    }
+    window.addEventListener('hashchange', onChange)
+    return () => window.removeEventListener('hashchange', onChange)
+  }, [])
+  const [overlay, open] = useState<Overlay | null>(null)
+  const [risk, toggle] = useState(false)
+  const [usd, setUsd] = useState(false)
+  const [plans, setPlans] = useState(read)
+  const [error, fail] = useState('')
+  const result = useMemo(() => simulate(plan), [plan])
+  const { rows } = result
+  const events = useMemo(() => episodes(rows), [rows])
+  const last = rows.at(-1)!
+  const stored = plans.find((p) => JSON.stringify(plan) === JSON.stringify(p))
+  function save(next: Plan[]) {
+    try {
+      localStorage.setItem(storage, JSON.stringify(next))
+      setPlans(next)
+      fail('')
+    } catch {
+      fail('브라우저 저장소를 사용할 수 없습니다. 저장 권한을 확인해 주세요.')
+    }
+  }
+  const edit = () => open('투자 조건')
+  const guide = () => open('계산 기준')
+  const apply = (next: Plan) => {
+    if (daily) page(false)
+    update(next)
+    open(null)
+    fail('')
+    window.scrollTo(0, 0)
+  }
+  const page = (v: boolean) => {
+    if (daily) {
+      go('')
+    }
+    toggle(v)
+    window.scrollTo(0, 0)
+  }
+  const worst = events[0]
+  return (
+    <>
+      <a
+        className="skip"
+        href="#main"
+        onClick={(e) => {
+          e.preventDefault()
+          const main = document.querySelector('main')
+          if (main) {
+            main.tabIndex = -1
+            main.focus()
+          }
+        }}
+      >
+        본문 바로가기
+      </a>
+      <header>
+        <div className="navInner">
+          <div className="identity">
+            <a className="brand" href="./">
+              <img src="/mark.svg" alt="" width="32" height="32" />
+              Longview
+            </a>
+            <button
+              className="betaTag"
+              aria-label="공개 베타 안내"
+              onClick={() => open('공개 베타 안내')}
+            >
+              Beta
+            </button>
+          </div>
+          <nav aria-label="분석 메뉴">
+            <button aria-pressed={!daily} onClick={() => page(false)}>
+              투자 시뮬레이터
+            </button>
+            <button
+              aria-pressed={daily && !drawdown}
+              onClick={() => go('#daily')}
+            >
+              일별 분석
+            </button>
+            <button aria-pressed={drawdown} onClick={() => go('#risk')}>
+              하락 분석
+            </button>
+            <button onClick={() => open('저장한 조건')}>
+              저장한 조건{plans.length > 0 && <small>{plans.length}</small>}
+            </button>
+          </nav>
+          <div className="tools">
+            {daily ? (
+              <button className="demo" onClick={() => open('자료와 계산 기준')}>
+                <Database size={15} />
+                자료 안내
+              </button>
+            ) : (
+              <>
+                <button
+                  className="demo"
+                  onClick={() => open('가상 데이터 안내')}
+                >
+                  <FlaskConical size={15} />
+                  가상 데이터
+                </button>
+                <button
+                  className="icon bare"
+                  aria-label="이용 안내"
+                  onClick={guide}
+                >
+                  <CircleHelp size={21} />
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      </header>
+      {daily ? (
+        <Daily overlay={overlay} open={open} showRisk={drawdown} />
+      ) : (
+        <>
+          <button className="tab" onClick={edit}>
+            <SlidersHorizontal size={19} />
+            투자 조건
+            <ChevronRight size={16} />
+          </button>
+          <main id="main">
+            <section className="plan">
+              <button
+                className="edit bare"
+                onClick={edit}
+                aria-label={
+                  plan.holdings
+                    .map((h) => h.id + ' ' + h.weight + '%')
+                    .join(', ') +
+                  ', ' +
+                  plan.years +
+                  '년, 초기 ' +
+                  plan.initial +
+                  '만원, 월 ' +
+                  plan.monthly +
+                  '만원, 투자 조건 수정'
+                }
+              >
+                <span className="logos">
+                  {plan.holdings.slice(0, 2).map((h) => (
+                    <SymbolIcon key={h.id} id={h.id} />
+                  ))}
+                </span>
+                <span className="desc">
+                  <span className="names">
+                    {plan.holdings.map((h) => (
+                      <span key={h.id}>
+                        {h.id} <small>{h.weight}%</small>
+                      </span>
+                    ))}
+                    <Pencil size={15} />
+                  </span>
+                  <span className="terms">
+                    {plan.future ? '미래 가정' : '가상 과거'} · {plan.years}년{' '}
+                    <i /> 초기 {fmt(plan.initial)}만원 <i /> 매월{' '}
+                    {fmt(plan.monthly)}만원
+                  </span>
+                </span>
+              </button>
+              <button
+                className="mobile icon"
+                aria-label="투자 조건 열기"
+                onClick={edit}
+              >
+                <PanelLeftOpen size={19} />
+              </button>
+              <button
+                className="save"
+                aria-label={stored ? '저장 취소' : '조건 저장'}
+                aria-pressed={!!stored}
+                onClick={() =>
+                  stored
+                    ? save(plans.filter((p) => p !== stored))
+                    : plans.length >= 20
+                      ? fail(
+                          '20개까지 저장할 수 있습니다. 저장한 조건에서 하나를 삭제해 주세요.',
+                        )
+                      : save([plan, ...plans])
+                }
+              >
+                {stored ? <Check size={17} /> : <Bookmark size={17} />}
+                <span>{stored ? '저장됨' : '저장'}</span>
+              </button>
+            </section>
+            {error && <p role="alert">{error}</p>}
+            {risk && (
+              <div className="monthBack">
+                <button className="link" onClick={() => page(false)}>
+                  평가액으로 돌아가기
+                </button>
+                <span>가상 포트폴리오 · 원화 월말 낙폭</span>
+              </div>
+            )}
+            <h1 className="sr">{risk ? '하락 분석' : '장기투자 시뮬레이터'}</h1>
+            <article className="surface">
+              <Chart
+                key={JSON.stringify(plan) + risk}
+                rows={rows}
+                risk={risk}
+                guide={guide}
+                usd={usd}
+                setUsd={setUsd}
+              />
+              <div
+                className={
+                  'stats ' +
+                  (!risk &&
+                  ((usd ? last.usdPaid : last.paid) >= 1e9 ||
+                    (usd ? last.usdDiv : last.netDiv) >= 1e9)
+                    ? 'stack'
+                    : '')
+                }
+                aria-label="전체 투자 기간 요약"
+              >
+                {risk ? (
+                  <>
+                    <div>
+                      <span>최대 하락률</span>
+                      <b className="negative">{pct(worst?.low.drop ?? 0)}</b>
+                    </div>
+                    <div>
+                      <span>하락 사건</span>
+                      <b>{events.length}건</b>
+                    </div>
+                    <div>
+                      <span>미회복</span>
+                      <b>{events.filter((e) => !e.recovered).length}건</b>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div>
+                      <span>
+                        <Wallet />
+                        납입 원금
+                      </span>
+                      <b>
+                        {usd ? '$' + fmt(last.usdPaid) : fmt(last.paid) + '원'}
+                      </b>
+                    </div>
+                    <div>
+                      <span>
+                        <Coins />
+                        재투자 순배당
+                      </span>
+                      <b>
+                        {usd ? '$' + fmt(last.usdDiv) : fmt(last.netDiv) + '원'}
+                      </b>
+                    </div>
+                    <button className="bare" onClick={() => page(true)}>
+                      <span>
+                        <ArrowDownRight />
+                        {usd ? '원화 낙폭' : '최대 하락률'}
+                        <ChevronRight />
+                      </span>
+                      <b className="negative">{pct(worst?.low.drop ?? 0)}</b>
+                    </button>
+                  </>
+                )}
+              </div>
+            </article>
+            {risk ? (
+              <section className="events surface">
+                <h2>낙폭이 컸던 구간</h2>
+                <p>
+                  가상 경로 · 원화 월말 기준 · 고점부터 회복까지 한 건으로 집계
+                </p>
+                {events.length === 0 ? (
+                  <p>이 경로에는 하락 구간이 없습니다.</p>
+                ) : (
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>고점</th>
+                        <th>저점</th>
+                        <th>낙폭</th>
+                        <th>고점부터 회복</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {events.map((e) => (
+                        <tr key={e.start.month}>
+                          <td>{e.start.label}</td>
+                          <td>{e.low.label}</td>
+                          <td className="negative">{pct(e.low.drop)}</td>
+                          <td>
+                            {e.recovered
+                              ? e.recovered.month - e.start.month + '개월'
+                              : '미회복'}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+              </section>
+            ) : (
+              <Report
+                key={JSON.stringify(plan)}
+                result={result}
+                openLedger={() => open('거래 원장')}
+                plan={plan}
+                help={guide}
+              />
+            )}
+            <footer>
+              <span>가상 데이터 · 실제 투자 성과 및 세액과 다릅니다.</span>
+              <div>
+                {!risk && (
+                  <button onClick={() => open('거래 원장')}>거래 원장</button>
+                )}
+                <button onClick={() => open('월별 내역')}>월별 내역</button>
+                <button onClick={guide}>계산 기준</button>
+              </div>
+            </footer>
+          </main>
+        </>
+      )}
+      {overlay &&
+        (!daily ||
+          overlay === '저장한 조건' ||
+          overlay === '공개 베타 안내') && (
+          <Sheet title={overlay} dismiss={() => open(null)}>
+            {overlay === '공개 베타 안내' ? (
+              <BetaNotice />
+            ) : overlay === '투자 조건' ? (
+              <Editor plan={plan} apply={apply} />
+            ) : overlay === '저장한 조건' ? (
+              <Saved
+                plans={plans}
+                choose={apply}
+                remove={(p) => save(plans.filter((v) => v !== p))}
+              />
+            ) : overlay === '거래 원장' ? (
+              <Ledger result={result} plan={plan} />
+            ) : overlay === '월별 내역' ? (
+              <History rows={rows} risk={risk} />
+            ) : (
+              <Notes plan={plan} />
+            )}
+          </Sheet>
+        )}
+    </>
+  )
+}
+createRoot(document.getElementById('root')!).render(<App />)

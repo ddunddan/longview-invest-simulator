@@ -1,0 +1,266 @@
+.compareOpen {
+  color: var(--blue);
+  min-height: 36px;
+}
+.cmpBar,
+.cmpTitle,
+.cmpPeriod,
+.cmpLegend,
+.cmpDates,
+.cmpSelect {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+}
+.cmpBar {
+  padding: 19px 2px 14px;
+  font-size: 13px;
+  color: var(--sub);
+}
+.cmpPanel {
+  padding: 26px var(--pad);
+  margin-bottom: 18px;
+}
+.cmpTitle .seg button {
+  min-width: 98px;
+  min-height: 32px;
+}
+.cmpSelect {
+  justify-content: flex-start;
+  gap: 7px;
+  margin: 19px 0 26px;
+}
+.cmpSelect button {
+  min-height: 34px;
+  padding: 4px 13px;
+  font-size: 13px;
+}
+.cmpSelect button[aria-pressed='true'] {
+  border-color: #95b2fb;
+  color: #1747ba;
+  background: var(--light);
+}
+.cmpPeriod {
+  border-top: 1px solid var(--line);
+  padding-top: 19px;
+}
+.cmpPeriod strong {
+  font-size: 14px;
+}
+.cmpPeriod .period button:last-child {
+  padding: 0 9px;
+}
+.cmpLegend {
+  justify-content: flex-start;
+  gap: 8px 24px;
+  margin: 14px 0 28px;
+  font-size: 14px;
+}
+.cmpLegend b {
+  margin-right: 6px;
+}
+.cmpPlot {
+  position: relative;
+  cursor: crosshair;
+  touch-action: pan-y;
+  user-select: none;
+  height: 248px;
+  margin: 0 60px 0 8px;
+}
+.cmpPlot span {
+  position: absolute;
+  left: calc(100% + 15px);
+  transform: translateY(-50%);
+  color: var(--sub);
+  font-size: 12px;
+}
+.cmpPlot b {
+  position: absolute;
+  font-size: 14px;
+  line-height: 1;
+  transform: translate(-50%, -50%);
+  text-shadow: 0 0 2px white;
+  pointer-events: none;
+}
+.cmpDates {
+  font-size: 12px;
+  gap: 4px;
+  margin-top: 19px;
+  color: var(--sub);
+}
+.cmpDates b {
+  color: var(--ink);
+  font-weight: 600;
+  background: #f2f5fb;
+  padding: 4px 7px;
+  border-radius: 4px;
+}
+.cmpNote {
+  font-size: 13px;
+  line-height: 1.65;
+  margin-top: 12px;
+  color: var(--sub);
+}
+.cmpRow {
+  display: grid;
+  grid-template-columns: 1.85fr repeat(4, minmax(0, 1fr));
+  align-items: center;
+  gap: 8px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--line);
+}
+.cmpRow div:not(.cmpKey) {
+  display: grid;
+  gap: 7px;
+  text-align: right;
+}
+.cmpRow small,
+.cmpRow div:not(.cmpKey) span {
+  font-size: 13px;
+  color: var(--sub);
+}
+.cmpRow strong {
+  font-weight: 650;
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+.cmpKey button {
+  font-size: 16px;
+  min-height: 31px;
+}
+.cmpKey small {
+  display: block;
+  margin-top: 4px;
+}
+.comparison .riskEmpty {
+  margin-top: 16px;
+}
+@media (max-width: 850px) {
+  .cmpRow {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px 6px;
+    padding: 19px 0;
+  }
+  .cmpKey {
+    grid-column: 1/-1;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 4px;
+    align-items: center;
+  }
+  .cmpRow div:not(.cmpKey) {
+    text-align: left;
+  }
+}
+@media (max-width: 720px) {
+  .riskTools .compareOpen {
+    font-size: 12px;
+    padding: 0 8px;
+    margin-left: auto;
+    order: 4;
+    min-height: 30px;
+  }
+  .riskTools:has(.compareOpen) .asOf {
+    width: auto;
+    flex-grow: 1;
+  }
+  .riskTools .asOf + .link {
+    font-size: 12px;
+  }
+  .cmpTitle .seg button {
+    min-width: 74px;
+    font-size: 12px;
+  }
+  .cmpPeriod .period button {
+    min-width: 30px;
+  }
+  .cmpPeriod strong,
+  .cmpBar,
+  .cmpLegend,
+  .cmpBar .bare {
+    font-size: 12px;
+  }
+  .cmpLegend {
+    gap: 8px 12px;
+  }
+  .cmpBar {
+    padding: 12px 0 8px;
+  }
+  .cmpPanel {
+    padding: 18px var(--pad);
+  }
+  .cmpSelect {
+    margin: 14px 0 18px;
+    gap: 6px;
+  }
+  .cmpSelect button {
+    padding: 3px 9px;
+    font-size: 12px;
+  }
+  .cmpPlot {
+    height: 194px;
+    margin-right: 43px;
+  }
+  .cmpPlot span {
+    font-size: 10px;
+    left: calc(100% + 8px);
+  }
+  .cmpDates {
+    font-size: clamp(10px, 2.9vw, 12px);
+  }
+  .cmpNote {
+    font-size: 12px;
+  }
+  .cmpRow small,
+  .cmpRow div:not(.cmpKey) span {
+    font-size: clamp(10px, 2.85vw, 12px);
+  }
+  .cmpRow strong {
+    font-size: clamp(12px, 3.5vw, 16px);
+  }
+  .cmpKey button {
+    font-size: 14px;
+  }
+}
+@media (max-width: 360px) {
+  .cmpRow {
+    grid-template-columns: 1fr 1fr;
+  }
+  .cmpKey {
+    display: block;
+  }
+  .cmpRow strong {
+    font-size: 15px;
+  }
+  .cmpRow div:not(.cmpKey) span {
+    font-size: 12px;
+  }
+  .cmpPlot {
+    margin-right: 35px;
+  }
+  .cmpPeriod {
+    gap: 4px;
+  }
+  .cmpPeriod .period button:last-child {
+    padding-inline: 2px;
+  }
+}
+.cmpTitle h2 small {
+  color: var(--sub);
+  font-size: 12px;
+  font-weight: 550;
+  margin-left: 4px;
+}
+@media (max-width: 370px) {
+  .cmpTitle .seg button {
+    min-width: 65px;
+    font-size: 11px;
+  }
+  .cmpTitle h2 small {
+    font-size: 11px;
+    margin-left: 2px;
+  }
+}

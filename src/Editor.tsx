@@ -1,0 +1,319 @@
+import { useState } from 'react'
+import { Plus, RotateCcw, Search, X, Check, ArrowRight } from 'lucide-react'
+import { assets, initial, problem, type Plan, type Ticker } from './demo'
+export function SymbolIcon({ id }: { id: Ticker }) {
+  return (
+    <i
+      aria-hidden="true"
+      className={'symbol ' + id}
+      style={{ background: assets[id][2] }}
+    >
+      {id[0]}
+    </i>
+  )
+}
+export function Editor({
+  plan,
+  apply,
+}: {
+  plan: Plan
+  apply: (v: Plan) => void
+}) {
+  const [draft, setDraft] = useState(plan)
+  const [query, search] = useState('')
+  const patch = (p: Partial<Plan>) => setDraft({ ...draft, ...p })
+  const items = draft.holdings
+  const total = items.reduce((a, b) => a + b.weight, 0)
+  const message = problem(draft)
+  const candidates = (Object.keys(assets) as Ticker[]).filter(
+    (id) =>
+      !items.some((h) => h.id === id) &&
+      (id + assets[id][0]).toLowerCase().includes(query.trim().toLowerCase()),
+  )
+  function field(
+    key: 'initial' | 'monthly' | 'rate',
+    title: string,
+    unit: string,
+  ) {
+    return (
+      <label>
+        {title}
+        <span className="number">
+          <input
+            type="number"
+            required
+            step={unit === '%' ? 'any' : 1}
+            inputMode={unit === '%' ? 'decimal' : 'numeric'}
+            value={Number.isFinite(draft[key]) ? draft[key] : ''}
+            onChange={(e) => patch({ [key]: e.target.valueAsNumber })}
+          />
+          {unit}
+        </span>
+      </label>
+    )
+  }
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault()
+        if (!message) apply(draft)
+      }}
+    >
+      <div className="editor">
+        <div className="seg">
+          {['가상 과거 경로', '미래 가정'].map((t, i) => (
+            <button
+              key={t}
+              type="button"
+              aria-pressed={draft.future === !!i}
+              onClick={() => patch({ future: !!i })}
+            >
+              {t}
+            </button>
+          ))}
+        </div>
+        <p className="hint">
+          {draft.future
+            ? '직접 정한 가격수익률을 전체에 적용합니다. 배당은 제외하며 환율은 1,400원으로 고정합니다.'
+            : '2015.12 – 2025.12 가상 월별 자료입니다. 종목별 실제 수익률과 무관합니다.'}
+        </p>
+        <h3>
+          투자 종목 <small>{items.length} / 5</small>
+        </h3>
+        {items.map((h, i) => (
+          <div key={h.id} className="holding">
+            <SymbolIcon id={h.id} />
+            <div>
+              <b>{h.id}</b>
+              <small>
+                {assets[h.id][0]} · {assets[h.id][1]}
+              </small>
+            </div>
+            <span className="number">
+              <input
+                type="number"
+                aria-label={h.id + ' 비중'}
+                required
+                inputMode="numeric"
+                value={Number.isFinite(h.weight) ? h.weight : ''}
+                onChange={(e) =>
+                  patch({
+                    holdings: items.map((v, j) =>
+                      i === j ? { ...v, weight: e.target.valueAsNumber } : v,
+                    ),
+                  })
+                }
+              />
+              %
+            </span>
+            <button
+              className="bare"
+              type="button"
+              aria-label={h.id + ' 제거'}
+              onClick={() =>
+                patch({ holdings: items.filter((v) => v.id !== h.id) })
+              }
+            >
+              <X size={17} />
+            </button>
+          </div>
+        ))}
+        {items.length < 5 && (
+          <details className="add">
+            <summary>
+              <Plus size={16} />
+              종목 추가
+            </summary>
+            <label className="search">
+              <Search size={16} />
+              <input
+                type="search"
+                value={query}
+                placeholder="티커, 종목명 검색"
+                aria-label="종목 검색"
+                onChange={(e) => search(e.target.value)}
+              />
+            </label>
+            {candidates.map((id) => (
+              <button
+                key={id}
+                type="button"
+                onClick={(e) => {
+                  e.currentTarget.closest('details')!.open = false
+                  search('')
+                  patch({
+                    holdings: [
+                      ...items,
+                      {
+                        id,
+                        weight: Number.isFinite(total)
+                          ? Math.max(0, 100 - total)
+                          : 0,
+                      },
+                    ],
+                  })
+                }}
+              >
+                <SymbolIcon id={id} />
+                {id} <small>{assets[id][0]}</small>
+                <Plus size={16} />
+              </button>
+            ))}
+            {!candidates.length && (
+              <p className="hint">
+                일치하는 예시 종목이 없습니다. 다른 티커를 입력해 주세요.
+              </p>
+            )}
+          </details>
+        )}
+        <div className="total">
+          <button
+            className="bare"
+            type="button"
+            disabled={!items.length}
+            onClick={() =>
+              patch({
+                holdings: items.map((h, i) => ({
+                  ...h,
+                  weight:
+                    Math.floor(100 / items.length) +
+                    (i < 100 % items.length ? 1 : 0),
+                })),
+              })
+            }
+          >
+            균등 배분
+          </button>
+          <b>합계 {Number.isFinite(total) ? total : '—'}%</b>
+        </div>
+        <div className="pair">
+          {field('initial', '초기 투자금', '만원')}
+          {field('monthly', '월 적립금', '만원')}
+        </div>
+        <h3>투자 기간</h3>
+        <div className="seg">
+          {[1, 3, 5, 10].map((y) => (
+            <button
+              key={y}
+              type="button"
+              aria-pressed={y === draft.years}
+              onClick={() => patch({ years: y })}
+            >
+              {y}년
+            </button>
+          ))}
+        </div>
+        {draft.future ? (
+          field('rate', '연 가격수익률 가정', '%')
+        ) : (
+          <label>
+            환율
+            <select
+              value={Number(draft.fixed)}
+              onChange={(e) => patch({ fixed: e.target.value === '1' })}
+            >
+              <option value="0">가상 월별 환율</option>
+              <option value="1">1달러당 1,400원 고정</option>
+            </select>
+          </label>
+        )}
+        <label>
+          계좌
+          <select>
+            <option>일반계좌 · 미국 상장</option>
+            <option disabled>ISA · 국내 대체 ETF 필요</option>
+            <option disabled>연금저축 / IRP · 국내 대체 ETF 필요</option>
+          </select>
+        </label>
+        <label>
+          세후 수령액 추정
+          <select
+            value={draft.tax}
+            onChange={(e) =>
+              patch({
+                tax: e.target.value === 'standard' ? 'standard' : 'excluded',
+              })
+            }
+          >
+            <option value="standard">2026년 일반계좌 기본 가정</option>
+            <option value="excluded">다른 소득·특례 등으로 추정 제외</option>
+          </select>
+        </label>
+        <p className="hint">
+          {draft.future
+            ? '미래 가정은 가격 변화만 계산하며 배당과 배당세를 제외합니다.'
+            : '일반 배당에서 미국 원천세 15%를 뺀 뒤 재투자합니다.'}
+          {draft.tax === 'standard'
+            ? ' 한국 5년 이상 거주, 다른 금융소득·주식 양도손익 없음, 조약 적용, 회사형 ETF를 가정합니다. 연간 세전 배당이 2천만원을 초과하면 세후 추정을 중단합니다.'
+            : ' 매도 후 수령액과 양도세 추정을 생략합니다.'}
+        </p>
+      </div>
+      <div className="actions">
+        {message && <p role="alert">{message}</p>}
+        <button
+          type="button"
+          onClick={() => {
+            setDraft(initial)
+            search('')
+          }}
+        >
+          <RotateCcw size={16} />
+          초기화
+        </button>
+        <button className="primary" disabled={!!message}>
+          조건 적용
+          <ArrowRight size={17} />
+        </button>
+      </div>
+    </form>
+  )
+}
+export function Saved({
+  plans,
+  choose,
+  remove,
+}: {
+  plans: Plan[]
+  choose: (p: Plan) => void
+  remove: (p: Plan) => void
+}) {
+  return (
+    <div className="saved">
+      {plans.length === 0 ? (
+        <p>
+          저장한 조건이 없습니다. 시뮬레이터에서 ‘저장’을 누르면 이 브라우저에서
+          다시 열 수 있습니다.
+        </p>
+      ) : (
+        plans.map((p, i) => (
+          <div key={i} className="savedItem">
+            <button className="bare" onClick={() => choose(p)}>
+              <b>
+                {p.holdings.map((h) => h.id + ' ' + h.weight + '%').join(' · ')}
+              </b>
+              <small>
+                {p.future ? '미래 ' + p.rate + '%' : '가상 과거'} · {p.years}년
+                · 초기 {p.initial}만원 · 월 {p.monthly}만원
+              </small>
+              <small>
+                {p.fixed || p.future ? '고정' : '변동'} 환율 ·{' '}
+                {p.tax === 'standard' ? '2026년 기본 가정' : '세후 추정 제외'}
+              </small>
+            </button>
+            <button
+              aria-label={i + 1 + '번 조건 삭제'}
+              className="bare"
+              onClick={() => remove(p)}
+            >
+              <X size={18} />
+            </button>
+          </div>
+        ))
+      )}
+      <p className="hint">
+        <Check size={15} /> 이 기기에만 저장됩니다. 브라우저 데이터를 지우면
+        사라집니다.
+      </p>
+    </div>
+  )
+}

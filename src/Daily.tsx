@@ -1,0 +1,738 @@
+import { useEffect, useRef, useState } from 'react'
+import {
+  ArrowDownRight,
+  CalendarDays,
+  ChevronDown,
+  ChevronRight,
+  Coins,
+  ListOrdered,
+  Pencil,
+  SlidersHorizontal,
+  Upload,
+  Wallet,
+} from 'lucide-react'
+import { Chart } from './Chart'
+import { Sheet, type Overlay } from './Sheet'
+import { fmt, pct, signed } from './demo'
+import { coverage, monthNumber, type Strategy, type backtest } from './market'
+import { Drawdown } from './RiskView'
+import { loadMarket, range } from './marketSource'
+type Source = Awaited<ReturnType<typeof loadMarket>>
+type Result = ReturnType<typeof backtest>
+const won = (v: number) => fmt(v) + '원'
+const gain = (v: number) => signed(Math.round(v)) + won(Math.abs(v))
+function Conditions({
+  source,
+  plan,
+  apply,
+}: {
+  source: Source
+  plan: Strategy
+  apply: (p: Strategy) => void
+}) {
+  const [draft, set] = useState(plan)
+  const ids = Object.keys(draft.weights)
+  const { market } = source
+  const period = coverage(market, ids)
+  const total = Object.values(draft.weights).reduce((n, v) => n + v, 0)
+  const issue =
+    total !== 100 ||
+    Object.values(draft.weights).some((v) => !Number.isInteger(v) || v <= 0)
+      ? '비중은 양의 정수로 합계 100%가 되어야 합니다.'
+      : ![draft.initial, draft.monthly].every(
+            (n) => Number.isSafeInteger(n) && n >= 0 && n <= 1e9,
+          ) || draft.initial + draft.monthly <= 0
+        ? '초기 투자금 또는 월 적립금을 입력해 주세요.'
+        : draft.start < period.start ||
+            draft.end > period.end ||
+            draft.start >= draft.end ||
+            monthNumber(draft.end) - monthNumber(draft.start) > 360
+          ? '공통 기간 내에서 1개월~30년을 선택해 주세요.'
+          : ''
+  function choose(id: string) {
+    const next = ids.includes(id) ? ids.filter((v) => v !== id) : [...ids, id]
+    if (!next.length || next.length > 5) return
+    const weights = Object.fromEntries(
+      next.map((v, i) => [
+        v,
+        Math.floor(100 / next.length) + (i < 100 % next.length ? 1 : 0),
+      ]),
+    )
+    const bounds = coverage(market, next)
+    set({
+      ...draft,
+      weights,
+      ...(draft.start < bounds.start || draft.end > bounds.end
+        ? range(market, next)
+        : {}),
+    })
+  }
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault()
+        if (!issue) apply(draft)
+      }}
+    >
+      <div className="editor marketEditor">
+        <p className="hint">
+          {source.example ? '가상 주가 예시' : '개인 자료'} · 일반계좌 · 종목
+          변경 시 균등 배분
+        </p>
+        <h3>
+          종목 선택 <small>{ids.length} / 5</small>
+        </h3>
+        <div className="choices">
+          {Object.keys(market.instruments).map((id) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => choose(id)}
+              aria-pressed={ids.includes(id)}
+              disabled={ids.includes(id) ? ids.length === 1 : ids.length === 5}
+            >
+              {id}
+            </button>
+          ))}
+        </div>
+        {ids.map((id) => (
+          <label className="allocation" key={id}>
+            {id}
+            <span className="number">
+              <input
+                aria-label={id + ' 비중'}
+                type="number"
+                step="1"
+                required
+                min="1"
+                max="100"
+                value={
+                  Number.isFinite(draft.weights[id]) ? draft.weights[id] : ''
+                }
+                onChange={(e) =>
+                  set({
+                    ...draft,
+                    weights: { ...draft.weights, [id]: e.target.valueAsNumber },
+                  })
+                }
+              />
+              %
+            </span>
+          </label>
+        ))}
+        <div className="pair">
+          {(['initial', 'monthly'] as const).map((key, i) => (
+            <label key={key}>
+              {i ? '월 적립금' : '초기 투자금'}
+              <span className="number">
+                <input
+                  type="number"
+                  step="1"
+                  required
+                  min={0}
+                  max={100000}
+                  value={Number.isFinite(draft[key]) ? draft[key] / 10000 : ''}
+                  onChange={(e) =>
+                    set({ ...draft, [key]: e.target.valueAsNumber * 10000 })
+                  }
+                />
+                만원
+              </span>
+            </label>
+          ))}
+        </div>
+        <h3>공통 투자 기간</h3>
+        <p className="hint">
+          {period.start} – {period.end} · 종료가 확인된 월까지만 사용합니다.
+        </p>
+        <div className="choices">
+          {[1, 5, 10, 30].map((y) => (
+            <button
+              type="button"
+              key={y}
+              disabled={
+                y < 30 &&
+                monthNumber(period.end) - monthNumber(period.start) < y * 12
+              }
+              onClick={() => set({ ...draft, ...range(market, ids, y * 12) })}
+            >
+              {y === 30 ? '전체 · 최대 30년' : y + '년'}
+            </button>
+          ))}
+        </div>
+        {(['start', 'end'] as const).map((key, i) => (
+          <label key={key}>
+            {i ? '종료 월' : '시작 월'}
+            <input
+              type="month"
+              className="monthInput"
+              required
+              min={period.start}
+              max={period.end}
+              value={draft[key]}
+              onChange={(e) => set({ ...draft, [key]: e.target.value })}
+            />
+          </label>
+        ))}
+        <label>
+          환율
+          <select
+            value={Number(draft.fixed)}
+            onChange={(e) => set({ ...draft, fixed: e.target.value === '1' })}
+          >
+            <option value="0">
+              {source.fed ? '미국 연준 H.10' : '파일에 포함된 환율'} · 최대 4일
+              이월
+            </option>
+            <option value="1">1달러당 1,400원 고정</option>
+          </select>
+        </label>
+        <p className="hint">
+          월 마지막 관측 거래일에 소수점 매수합니다. 일반 배당 원천세 15% 가정,
+          지급일 미상 시 배당락일에 재투자합니다. 매도세는 추정하지 않습니다.
+        </p>
+      </div>
+      <div className="actions">
+        {issue && <p role="alert">{issue}</p>}
+        <button type="submit" className="primary" disabled={!!issue}>
+          분석 적용
+        </button>
+      </div>
+    </form>
+  )
+}
+function Journal({ result }: { result: Result }) {
+  const [month, select] = useState(result.last.slice(0, 7))
+  const months = Array.from(
+    new Set(result.rows.map((r) => r.date.slice(0, 7))),
+  ).reverse()
+  const entries = result.ledger.filter((e) => e.date.startsWith(month))
+  return (
+    <>
+      <div className="ledgerNav">
+        <select
+          aria-label="거래 월"
+          value={month}
+          onChange={(e) => select(e.target.value)}
+        >
+          {months.map((m) => (
+            <option key={m}>{m}</option>
+          ))}
+        </select>
+      </div>
+      <div className="notes ledger" key={month}>
+        <p>거래 {entries.length}건 · 당일 원화 취득원가 기준</p>
+        {entries.map((e, i) => (
+          <details key={i} className="trade">
+            <summary>
+              {e.date.slice(5)} · {e.id}{' '}
+              {e.kind === 'buy'
+                ? '매수'
+                : e.kind === 'split'
+                  ? '분할'
+                  : '재투자'}
+              <b>{won(Number(e.amount))}</b>
+              <ChevronDown size={16} />
+            </summary>
+            <div className="breakdown">
+              {e.exDate && (
+                <div>
+                  배당락일<b>{e.exDate}</b>
+                </div>
+              )}
+              {e.grossUsd && (
+                <div>
+                  세전 배당<b>${Number(e.grossUsd).toFixed(6)}</b>
+                </div>
+              )}
+              {e.withheldUsd && (
+                <div>
+                  원천세 가정<b>${Number(e.withheldUsd).toFixed(6)}</b>
+                </div>
+              )}
+              {e.ratio && (
+                <div>
+                  분할 배수<b>{e.ratio}</b>
+                </div>
+              )}
+              <div>
+                환율 · {result.carried[e.date] ?? e.date}
+                <b>{e.fx}원</b>
+              </div>
+              <div>
+                종가<b>${Number(e.price).toFixed(6)}</b>
+              </div>
+              <div>
+                거래 후 수량<b>{Number(e.shares).toFixed(8)}주</b>
+              </div>
+              <div>
+                누적 종목 원가<b>{won(Number(e.cost))}</b>
+              </div>
+            </div>
+          </details>
+        ))}
+        <h3>거래일별 잔액</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>일자</th>
+              <th>원금</th>
+              <th>평가액</th>
+            </tr>
+          </thead>
+          <tbody>
+            {result.rows
+              .filter((r) => r.date.startsWith(month))
+              .map((r) => (
+                <tr key={r.date}>
+                  <td>{r.date.slice(5)}</td>
+                  <td>{won(r.paid)}</td>
+                  <td>{won(r.value)}</td>
+                </tr>
+              ))}
+          </tbody>
+        </table>
+      </div>
+    </>
+  )
+}
+
+function sampleFile(m: Source['market']) {
+  const instrument = m.instruments.LVA
+  const url = URL.createObjectURL(
+    new Blob(
+      [
+        JSON.stringify({
+          ...m,
+          fx: undefined,
+          source: '가상 주가 예시',
+          instruments: { LVA: instrument },
+        }),
+      ],
+      { type: 'application/json' },
+    ),
+  )
+  const link = document.createElement('a')
+  link.href = url
+  link.download = 'longview-example.json'
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+function Notes({ source, result }: { source: Source; result: Result }) {
+  const { market } = source
+  return (
+    <div className="notes">
+      <h3>{source.example ? '가상 주가와 과거 환율' : '개인 파일 분석'}</h3>
+      <p>
+        {market.source} · 자료 기준 {market.asOf}. 실시간 시세는 제공하지
+        않습니다.
+      </p>
+      {source.example && (
+        <p>
+          LVA·LVB·LVC는 가상 종목입니다. 연준의 환율 관측일을 예시 거래일로
+          사용합니다. 실제 미국 거래소 달력이나 실제 투자 성과와 다릅니다.
+        </p>
+      )}
+      {source.local && market.source.startsWith('Yahoo') && (
+        <p>
+          저장된 Yahoo 일봉의 분할보정 종가·배당을 당시 주식 단위로
+          복원했습니다. 개별 종목의 전략·상품 구조는 변할 수 있고 현재 생존한
+          종목 위주입니다. SMH는 현 상품 설정일부터, ARKX는 운용전략 변경 전후를
+          포함할 수 있습니다.
+        </p>
+      )}
+      <h3>장기투자 계산</h3>
+      <p>
+        시작 월 마지막 거래일에 초기 투자하고 다음 달부터 월 마지막 거래일에
+        적립합니다. 원종가를 사용하고 분할을 먼저 반영합니다. 수정종가는 중복
+        과세·이중 수익 반영을 피하기 위해 매수가로 사용하지 않습니다. 소수점
+        매수, 수수료·환전 비용 0원, 매도 리밸런싱 없음, 매매일과 결제일 동일
+        가정입니다.
+      </p>
+      <p>
+        배당락 직전 보유분의 일반 배당에서 15%를 차감하고 지급일 종가에
+        재투자합니다. 지급일이 없는 {result.assumed}건은 배당락일에 재투자한
+        가정입니다. 종료 후 지급 예정 {result.pending}건은 제외합니다. 종목별
+        세무 분류와 개인별 세액을 확인할 수 없어 매도 후 세후 금액은 표시하지
+        않습니다.
+      </p>
+      <h3>환율과 수익률</h3>
+      <p>
+        일별 환율을 선택하면 결측 시 직전 4일 안의 가장 최근 관측만 사용합니다.
+        환율 효과는 시작 환율로 매번 환전하고 재투자한 경우와의 차이입니다.
+        XIRR은 실제 납입일과 종료 평가액을 365일 기준으로 연환산한 원화
+        수익률입니다. 연환산할 보유 기간이 없으면 표시하지 않습니다.
+      </p>
+      {source.fed && (
+        <p>
+          환율 출처{' '}
+          <a
+            href="https://www.federalreserve.gov/releases/h10/hist/"
+            rel="noreferrer"
+            target="_blank"
+          >
+            미국 연방준비제도 이사회 H.10
+          </a>{' '}
+          · 뉴욕 정오 원/달러 · 마지막 관측 {source.fxLast}. 사후 공표되는
+          비교용 환율이며 실제 환전·신고 환율과 다릅니다.
+        </p>
+      )}
+      <p>
+        자료 파일은 이 탭의 메모리에서 처리됩니다. 월별 시뮬레이터로 이동하거나
+        다른 파일을 열면 현재 자료가 사라집니다. 사용할 권한이 있는 자료만
+        선택하세요.
+      </p>
+      {source.example && (
+        <button className="link" onClick={() => sampleFile(market)}>
+          일별 JSON 예시 받기
+        </button>
+      )}
+    </div>
+  )
+}
+export function Daily({
+  showRisk,
+  overlay,
+  open,
+}: {
+  showRisk: boolean
+  overlay: Overlay | null
+  open: (v: Overlay | null) => void
+}) {
+  const [source, setSource] = useState<Source>()
+  const [plan, setPlan] = useState<Strategy>()
+  const [result, setResult] = useState<Result>()
+  const [error, fail] = useState('')
+  const [usd, setUsd] = useState(false)
+  const [revision, revise] = useState(0)
+  const worker = useRef<Worker | null>(null)
+  const file = useRef<HTMLInputElement>(null)
+  const generation = useRef(0)
+  function run(next: Strategy, load?: Source['market']) {
+    open(null)
+    fail('')
+    setPlan(next)
+    setResult(undefined)
+    window.scrollTo(0, 0)
+    if (load) {
+      worker.current?.terminate()
+      const w = new Worker(new URL('./daily.worker.ts', import.meta.url), {
+        type: 'module',
+      })
+      worker.current = w
+      w.onmessage = ({ data }) => {
+        if (w !== worker.current) return
+        if (data.error) fail(data.error)
+        else {
+          setResult(data.result)
+          revise((n) => n + 1)
+        }
+      }
+      w.onerror = () =>
+        fail('일별 계산을 시작할 수 없습니다. 다시 불러와 주세요.')
+    }
+    worker.current?.postMessage({ market: load, plan: next })
+  }
+  async function load(f?: File) {
+    const id = ++generation.current
+    worker.current?.terminate()
+    worker.current = null
+    setSource(undefined)
+    setPlan(undefined)
+    setResult(undefined)
+    fail('')
+    open(null)
+    try {
+      const next = await loadMarket(f)
+      if (id !== generation.current) return
+      setSource(next)
+      setPlan(next.initialPlan)
+    } catch (e) {
+      if (id === generation.current)
+        fail(
+          e instanceof SyntaxError
+            ? '올바른 JSON 파일이 필요합니다.'
+            : e instanceof Error
+              ? e.message
+              : '파일을 확인해 주세요.',
+        )
+    }
+  }
+  useEffect(() => {
+    void load()
+    return () => {
+      generation.current++
+      worker.current?.terminate()
+    }
+  }, [])
+  // The drawdown view only needs the price series. Avoid copying the entire
+  // market to a backtest worker until the account view is first opened.
+  useEffect(() => {
+    if (!showRisk && source && plan && !worker.current) run(plan, source.market)
+  }, [showRisk, source, plan])
+  const edit = () => open('일별 투자 조건')
+  const guide = () => open('자료와 계산 기준')
+  const close = () => open(null)
+  const input = (
+    <>
+      <input
+        type="file"
+        hidden
+        ref={file}
+        accept=".json,application/json"
+        aria-label="일별 JSON 파일"
+        onChange={(e) => {
+          const f = e.target.files?.[0]
+          e.target.value = ''
+          if (f) void load(f)
+        }}
+      />
+      <button onClick={() => file.current?.click()}>
+        <Upload size={16} />
+        자료 열기
+      </button>
+    </>
+  )
+  if (showRisk && source && plan)
+    return (
+      <Drawdown
+        key={Object.keys(plan.weights).join(',')}
+        source={source}
+        initialId={Object.keys(plan.weights)[0]}
+        input={input}
+        guide={guide}
+        notesOpen={overlay === '자료와 계산 기준'}
+        dismiss={close}
+        reset={() => void load()}
+      />
+    )
+  if (!plan || !source || !result)
+    return (
+      <main id="main" className="daily">
+        <section className="events surface">
+          <h2>{showRisk ? '하락 분석' : '일별 분석'}</h2>
+          {error ? (
+            <>
+              <p role="alert">{error}</p>
+              <div className="reportActions">
+                {input}
+                {source && plan && <button onClick={edit}>조건 수정</button>}
+                <button onClick={() => void load()}>기본 자료로 복귀</button>
+              </div>
+            </>
+          ) : (
+            <p role="status">
+              {showRisk
+                ? '종가와 분할 이력을 확인하고 있습니다.'
+                : '거래일과 배당, 환율을 확인하고 있습니다.'}
+            </p>
+          )}
+        </section>
+        {source && plan && overlay === '일별 투자 조건' && (
+          <Sheet title={overlay} dismiss={close}>
+            <Conditions source={source} plan={plan} apply={(v) => run(v)} />
+          </Sheet>
+        )}
+      </main>
+    )
+  const { rows, window: bounds, first, last, carried, investorAnnual } = result
+  const end = rows.at(-1)!
+  const market = source.market
+  const fxDays = Object.keys(carried).length
+  const ids = Object.keys(plan.weights)
+  const missingDates = result.assumed > 0
+  return (
+    <>
+      <button className="tab" onClick={edit}>
+        <SlidersHorizontal size={19} />
+        투자 조건
+        <ChevronRight size={16} />
+      </button>
+      <main id="main" className="daily">
+        <section className="plan">
+          <button
+            className="edit bare"
+            onClick={edit}
+            aria-label="일별 투자 조건 변경"
+          >
+            <span className="desc">
+              <span className="names">
+                {ids.map((id) => (
+                  <span key={id}>
+                    {id}
+                    <small>{plan.weights[id]}%</small>
+                  </span>
+                ))}
+                <Pencil size={15} />
+              </span>
+              <span className="terms">
+                {source.example ? '가상 주가' : '개인 자료'} ·{' '}
+                {plan.fixed
+                  ? '고정 환율'
+                  : source.fed
+                    ? '연준 환율'
+                    : '파일 환율'}{' '}
+                <i /> 초기 {fmt(plan.initial / 10000)}만원 <i /> 매월{' '}
+                {fmt(plan.monthly / 10000)}만원
+              </span>
+            </span>
+          </button>
+          {input}
+        </section>
+        <h1 className="sr">일별 장기투자 분석</h1>
+        <article className="surface">
+          <Chart
+            key={revision}
+            daily
+            rows={rows}
+            guide={guide}
+            usd={usd}
+            setUsd={setUsd}
+          />
+          <div className={'stats ' + (end.paid >= 1e9 ? 'stack' : '')}>
+            <div>
+              <span>
+                <Wallet />
+                납입 원금
+              </span>
+              <b>{usd ? '$' + fmt(end.usdPaid) : won(end.paid)}</b>
+            </div>
+            <div>
+              <span>
+                <Coins />
+                재투자 순배당
+              </span>
+              <b>{usd ? '$' + fmt(end.usdDiv) : won(end.netDiv)}</b>
+            </div>
+            <div>
+              <span>
+                <ArrowDownRight />
+                최대 낙폭 · 원화
+              </span>
+              <b className="negative">
+                {pct(Math.min(...rows.map((r) => r.drop)))}
+              </b>
+            </div>
+          </div>
+        </article>
+        <section className="events surface dataset">
+          <h2>
+            <CalendarDays size={18} /> {first} – {last}{' '}
+            <small>{fmt(rows.length)}거래일</small>
+          </h2>
+          <p>
+            {market.source} · {market.asOf} 기준 ·{' '}
+            {plan.fixed
+              ? '1달러당 1,400원 고정'
+              : '환율 이월 ' + fxDays + '일 (최대 4일)'}
+            {source.fed && !plan.fixed
+              ? ' · 미국 연방준비제도 이사회 H.10'
+              : ''}
+          </p>
+          <p>
+            {missingDates
+              ? '지급일 미상 ' +
+                result.assumed +
+                '건은 배당락일 재투자 가정입니다. '
+              : '배당 지급일 기준으로 재투자합니다. '}
+            {result.pending > 0 &&
+              '종료 후 지급 예정 ' + result.pending + '건은 제외했습니다. '}
+            일반 배당 원천세 15% 가정 · 매도세 추정 제외
+          </p>
+          <div className="reportActions">
+            <button onClick={() => open('일별 거래 원장')}>
+              <ListOrdered size={16} />
+              거래 원장
+            </button>
+            <button className="link" onClick={guide}>
+              계산 기준과 출처
+            </button>
+          </div>
+        </section>
+        <section className="events surface breakdown">
+          <h2>
+            투자 손익 <small>원화 · 매도 전</small>
+          </h2>
+          <div>
+            투자자 연환산 수익률 · XIRR
+            <b>{investorAnnual === null ? '—' : pct(investorAnnual)}</b>
+          </div>
+          <div>
+            입금 효과를 뺀 누적 수익률 · TWR<b>{pct(end.unit - 1)}</b>
+          </div>
+          <div>
+            환율 효과<b>{gain(end.fxEffect)}</b>
+          </div>
+          <div>
+            세전 배당<b>{won(end.grossDiv)}</b>
+          </div>
+          <div>
+            원천세 가정<b>{won(end.withheld)}</b>
+          </div>
+          <div>
+            취득원가<b>{won(end.cost)}</b>
+          </div>
+          <div>
+            미실현 매매손익<b>{gain(end.gain)}</b>
+          </div>
+        </section>
+        <section className="events surface dataset">
+          <h2>종목별 보유 내역</h2>
+          <p>
+            합산 결과는 선택한 공통 기간을 사용합니다. 종목별 전체 분석은 해당
+            종목에 100% 투자한 경우를 최대 30년 동안 다시 계산합니다.
+          </p>
+          {bounds.periods.map(({ id, first, last }) => (
+            <div key={id} className="assetPeriod">
+              <span>
+                <b>
+                  {id} · {won(end.positions[id].value)}
+                </b>
+                <small>
+                  보유 {end.positions[id].shares.toFixed(5)}주 · 자료 {first} –{' '}
+                  {last}
+                </small>
+              </span>
+              <button
+                onClick={() =>
+                  run({
+                    ...plan,
+                    weights: { [id]: 100 },
+                    ...range(market, [id]),
+                  })
+                }
+              >
+                {id} 전체
+              </button>
+            </div>
+          ))}
+          <div className="reportActions">
+            <button onClick={edit}>투자 조건 변경</button>
+            <button className="link" onClick={() => run(source.initialPlan)}>
+              처음 조건으로
+            </button>
+          </div>
+        </section>
+        <footer>
+          <span>
+            {source.example
+              ? '가상 종목 · 실제 투자 성과와 무관합니다.'
+              : '개인 자료 · 원자료의 정확성과 이용 권한을 확인하세요.'}
+          </span>
+          <button onClick={() => void load()}>기본 자료로 복귀</button>
+        </footer>
+      </main>
+      {overlay && overlay !== '저장한 조건' && overlay !== '공개 베타 안내' && (
+        <Sheet title={overlay} dismiss={close}>
+          {overlay === '일별 투자 조건' ? (
+            <Conditions source={source} plan={plan} apply={(v) => run(v)} />
+          ) : overlay === '일별 거래 원장' ? (
+            <Journal result={result} />
+          ) : (
+            <Notes source={source} result={result} />
+          )}
+        </Sheet>
+      )}
+    </>
+  )
+}
