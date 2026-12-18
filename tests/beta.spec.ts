@@ -94,6 +94,10 @@ test('이전 주소의 분석 메뉴를 새 주소로 연결하고 저장 조건
   page,
   baseURL,
 }) => {
+  // Every unbundled Vite module goes through the proxy below, so a loaded
+  // machine or a CI runner needs more than the default waits.
+  test.slow()
+  const wait = { timeout: 20_000 }
   const oldOrigin = 'https://longview-invest-simulator.soonlio.workers.dev'
   const newOrigin = 'https://longviewbird.soonlio.workers.dev'
   // Intercept both origins. Serve the local app and keep Vite HMR offline.
@@ -112,15 +116,19 @@ test('이전 주소의 분석 메뉴를 새 주소로 연결하고 저장 조건
   for (const hash of ['#daily', '#risk']) {
     await page.goto(oldOrigin + '/' + hash)
     const link = page.locator('.addressNotice a')
-    await expect(link).toHaveAttribute('href', newOrigin + '/' + hash)
+    await expect(link).toHaveAttribute('href', newOrigin + '/' + hash, wait)
     await link.click()
-    await expect(page).toHaveURL(newOrigin + '/' + hash)
+    await expect(page).toHaveURL(newOrigin + '/' + hash, wait)
     await expect(
       page.locator(hash === '#risk' ? '.riskView .figure' : '.daily .figure'),
-    ).toBeVisible()
+    ).toBeVisible(wait)
     await expect(page.locator('.addressNotice')).toHaveCount(0)
     expect(await page.evaluate(() => localStorage.length)).toBe(0)
   }
   await page.goto(oldOrigin)
-  await expect(page.locator('.save')).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('.save')).toHaveAttribute(
+    'aria-pressed',
+    'true',
+    wait,
+  )
 })

@@ -45,7 +45,7 @@ npm run preview:beta
 | `artifacts/longviewbird-showcase.zip` | 구현 소스를 제외한 검증 보고서와 화면, 세금 계산 정책 |
 | `artifacts/SHA256SUMS` | 세 압축 파일의 무결성 확인 |
 
-[Cloudflare Workers 정적 자산](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/)을 사용합니다. 정적 자산 요청은 무료이며 현재 구성은 서버 함수, 유료 데이터, 커스텀 도메인, 저장소 바인딩을 추가하지 않습니다. [헤더 설정](https://developers.cloudflare.com/workers/static-assets/headers/)은 `public/_headers`에 있습니다. [배포 설정](../wrangler.jsonc)은 `dist`만 가리킵니다. GitHub Actions 자동 실행은 비활성화되어 있습니다. [검증 워크플로 예시](github-actions.yml.example)는 배포 없이 빌드와 테스트를 수행합니다. 활성화할 때에는 워크플로 작성 권한이 있는 계정으로 이 파일을 `.github/workflows/ui.yml`로 옮기고 `release-files.txt`에서도 경로를 바꿔 정렬하세요.
+[Cloudflare Workers 정적 자산](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/)을 사용합니다. 정적 자산 요청은 무료이며 현재 구성은 서버 함수, 유료 데이터, 커스텀 도메인, 저장소 바인딩을 추가하지 않습니다. [헤더 설정](https://developers.cloudflare.com/workers/static-assets/headers/)은 `public/_headers`에 있습니다. [배포 설정](../wrangler.jsonc)은 `dist`만 가리킵니다. [GitHub Actions 검증 워크플로](../.github/workflows/ui.yml)는 `main` 푸시와 풀 리퀘스트마다 빌드, 계산 검증, 데스크톱·모바일 브라우저 테스트, 공개 파일 점검, 배포 모의 실행, 로컬 Cloudflare 런타임 점검을 수행합니다. 배포는 하지 않으며 Cloudflare 키를 사용하지 않습니다.
 
 실제 게시 권한이 있는 계정에서 `npx wrangler login` 후 `npx wrangler deploy`를 실행하면 공개됩니다. 배포된 주소는 `node scripts/smoke.mjs "$PUBLIC_ORIGIN"`으로 다시 확인합니다. 롤백이 필요하면 직전 검증본의 정적 파일을 복원한 뒤 같은 검사와 배포 절차를 사용합니다. 계정 토큰이나 환경 파일은 커밋하지 않습니다.
 

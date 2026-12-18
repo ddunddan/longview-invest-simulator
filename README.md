@@ -2,6 +2,8 @@
 
 **[longviewbird.soonlio.workers.dev](https://longviewbird.soonlio.workers.dev/)** · 로그인 없이 바로 체험할 수 있습니다.
 
+[![Verify Longviewbird](https://github.com/ddunddan/longviewbird/actions/workflows/ui.yml/badge.svg?branch=main)](https://github.com/ddunddan/longviewbird/actions/workflows/ui.yml)
+
 한국 거주 개인이 미국 ETF와 주식에 매월 투자하는 경우를 가정해 납입 원금, 계좌 평가액, 종료일 전량 매도 후 예상 수령액을 비교합니다. 가입이나 계좌 연결 없이 브라우저에서 실행됩니다.
 
 종목별 하락과 회복을 분석하고 최대 5개 종목의 공통 기간과 각자 확보한 기간을 비교할 수 있습니다. 기본 월별 시연은 가상 가격·배당·환율을 사용합니다. 공개용 일별 시연은 가상 종목과 미국 연방준비제도 이사회의 H.10 원/달러 환율을 사용합니다. 실제 종목의 과거 수익률이나 미래 전망으로 해석할 수 없습니다. [세금 계산 정책 KR-US-2026.1](docs/tax-policy.md)에 추정 조건과 공식 출처를 정리했습니다.
@@ -64,6 +66,8 @@ npm run check
 | `npm run release` | 전체 검사 후 [공개 파일 목록](release-files.txt)에 맞춰 소스, 정적 웹 파일, 공개용 보고서를 별도 ZIP으로 생성 |
 | `npm run deploy:check` | Cloudflare Wrangler 업로드 모의 실행 |
 | `npm run preview:beta` 및 `npm run smoke` | [운영 환경 검사](scripts/smoke.mjs)로 모바일·데스크톱 화면과 응답 헤더, 경로 차단 확인 |
+
+[GitHub Actions](.github/workflows/ui.yml)가 `main` 푸시와 풀 리퀘스트마다 위 검사를 배포 없이 실행합니다.
 
 검산 프로그램은 TypeScript 결과를 입력값과 분리해 읽습니다. Python Decimal 64자리로 매수 건을 분할 전 단위로 환산해 누적하고, 입금 때마다 펀드 좌수를 발행하는 방식으로 시간가중 수익을 대조합니다. 거래별 금액·수량 오차 허용치는 `1e-30 × max(1, |기대값|)`, 표시용 숫자는 `5e-15 × max(1, |기대값|)`입니다. 미래 적립식 닫힌식과 연환산 수익률 역산은 최종 원화 금액 차이가 0.01원 미만인지 확인합니다. 30년 합성 월말 자료는 별도 원장으로, 30년 합성 일별 자료는 일시금과 월말 납입금의 복리 산식으로 검증합니다. 이 검사는 정책 가정에 따른 계산을 검증하며 개별 상품의 법적 분류나 시세의 실제성을 보증하지 않습니다.
 

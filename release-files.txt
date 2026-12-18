@@ -1,3 +1,4 @@
+.github/workflows/ui.yml
 .gitignore
 README.md
 docs/beta.md
@@ -7,7 +8,6 @@ docs/daily-desktop.png
 docs/daily-mobile.png
 docs/daily.md
 docs/drawdown.md
-docs/github-actions.yml.example
 docs/home-desktop.png
 docs/home-mobile.png
 docs/market-rights.md
